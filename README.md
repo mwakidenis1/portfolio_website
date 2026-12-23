@@ -1,35 +1,97 @@
-# Mwaki Denis — Portfolio
+# 🚀Developer Portfolio✨😁
 
-A responsive portfolio and blog built with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
+Welcome to the official repository of my developer portfolio!
 
-## Run locally
+A responsive personal website built with **Vite, React, and TypeScript**, styled with **Tailwind CSS** and **shadcn/ui**.
 
-Requires Node.js 18 or later.
+This portfolio showcases my projects, skills, experience, and creative work.
+
+---
+
+## 🔥 Features
+
+- 🎨 Responsive design with dark and light themes
+- 👋 Animated hero, profile, career, and education sections
+- 🧠 Skills explorer and certificate gallery
+- 💼 Filterable project portfolio with demo and GitHub links
+- ✍️ Blog index and individual article pages
+- 🤖 Scripted chat assistant and interactive Tetris game
+- ⭐ Visitor ratings and feedback
+- 📬 Formspree contact form, email copy button, and WhatsApp link
+- 📄 Downloadable CV
+
+---
+
+## 🛠️ Tech Stack
+
+- ⚛️ React and TypeScript
+- ⚡ Vite
+- 🎨 Tailwind CSS and shadcn/ui
+- 🧭 React Router
+- ✨ Framer Motion
+
+---
+
+## 📦 Prerequisites
+
+- [Node.js](https://nodejs.org/) 18 or later
+- npm
+
+---
+
+## 🚀 Getting Started
 
 ```bash
+git clone https://github.com/mwakidenis1/portfolio_website.git
+cd portfolio_website
 npm install
 npm run dev
 ```
 
-Create a production build with `npm run build`; the output is written to `dist/`.
+Vite starts the development server at [http://localhost:8080](http://localhost:8080). Create a production build with `npm run build`; the output is written to `dist/`.
 
-## Deploy to Cloudflare Pages
+---
 
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages** and create a Pages application connected to this GitHub repository.
-2. Select the `main` branch for production deployments.
-3. Set the build command to `npm run build` and the build output directory to `dist`.
-4. Start the deployment. Cloudflare Pages will build and publish the site; subsequent pushes to `main` trigger deployments.
+## ☁️ Cloudflare Pages
 
-The site uses client-side routes, which Cloudflare Pages serves through its single-page application fallback.
+1. Connect this repository in **Workers & Pages** in the [Cloudflare dashboard](https://dash.cloudflare.com/).
+2. Set the production branch to `main`.
+3. Use `npm run build` as the build command and `dist` as the output directory.
+4. Deploy 🚀. Cloudflare Pages publishes new `main` commits to production.
 
-Optional build environment variables:
+Pull requests and non-`main` branches receive preview builds at `*.kivy.pages.dev` ✨. Client-side routes are served through Cloudflare Pages' single-page application fallback.
 
-- `VITE_GITHUB_USERNAME` — GitHub username used for project listings; defaults to `mwakidenis`.
-- `VITE_GITHUB_TOKEN` — optional GitHub API token for a higher API rate limit. Vite embeds `VITE_` variables in browser code, so this value is public; do not use a secret or privileged token.
+---
 
-## 👀 Preview Deployments
+## 🌐 Live Demo
 
-Cloudflare Pages builds previews for pull requests and non-`main` branches at `*.kivy.pages.dev` 🚀. The `main` branch deploys to production 🌐.
+[Visit the portfolio](https://mwakidenis.pages.dev/) ✨
+
+---
+
+## 📁 Project Structure
+
+```text
+src/
+├── components/
+│   ├── chat/       # Chat assistant
+│   ├── sections/   # Portfolio page sections
+│   └── ui/         # Reusable UI primitives
+├── data/           # Blog and project data
+├── hooks/          # React hooks
+├── lib/            # Shared utilities
+├── pages/          # Home and blog routes
+└── types/          # TypeScript types
+```
+
+---
+
+## 📬 Contact
+
+- 📧 [Email](mailto:mwakidenice@gmail.com)
+- 💬 [WhatsApp](https://wa.me/254798750585)
+- 💼 [LinkedIn](https://www.linkedin.com/in/denis-it-54199939a/)
+- 🐙 [GitHub](https://github.com/mwakidenis)
 
 ---
 
