@@ -1,6 +1,6 @@
-# 🌈 Portfolio
+# 🚀 Portfolio Website✨😁
 
-✨ A responsive portfolio and blog built with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
+✨ Welcome to my responsive portfolio, built with **Vite, React, TypeScript, Tailwind CSS, and shadcn/ui**.
 
 ## 🧰 Run Locally
 
