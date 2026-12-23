@@ -26,3 +26,11 @@ Optional build environment variables:
 
 - `VITE_GITHUB_USERNAME` — GitHub username used for project listings; defaults to `mwakidenis`.
 - `VITE_GITHUB_TOKEN` — optional GitHub API token for a higher API rate limit. Vite embeds `VITE_` variables in browser code, so this value is public; do not use a secret or privileged token.
+
+## 👀 Preview Deployments
+
+Cloudflare Pages builds previews for pull requests and non-`main` branches at `*.kivy.pages.dev` 🚀. The `main` branch deploys to production 🌐.
+
+---
+
+Made by [mwakidenis](https://github.com/mwakidenis) 💻
