@@ -29,13 +29,13 @@ const App = () => {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           {/* Outer wrapper preventing overflow */}
-          <div className="w-full max-w-full overflow-x-hidden relative">
+          <div className="relative w-full max-w-full overflow-x-clip">
             <Toaster />
             <Sonner />
             <BrowserRouter>
               <ChatProvider>
                 {/* Responsive container: prevents any child element from exceeding viewport */}
-                <div className="w-full max-w-[100vw] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto w-full min-w-0 max-w-[100vw] px-4 sm:px-6 lg:px-8">
                   <Routes>
                     <Route path="/" element={<Index />} />
                     <Route path="/blog" element={<Blog />} />

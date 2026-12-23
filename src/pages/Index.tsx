@@ -91,10 +91,10 @@ const Index = () => {
   };
 
   return (
-    <div className={`flex flex-col min-h-screen w-full overflow-hidden transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
         <Navbar />
         
-        <main className="flex-1 w-full">
+        <main className="flex-1 w-full min-w-0">
           {/* Hero section is not lazy loaded for immediate display */}
           <HeroSection />
           
