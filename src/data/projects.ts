@@ -5,7 +5,7 @@ export const FEATURED_PROJECT: Project = {
   id: '1',
   title: 'Mpesa-Based Wi-Fi Hotspot Billing System 🧾',
   description: 'A Wi-Fi hotspot billing system with M-Pesa STK Push, Okoa Internet option, time-based access, MikroTik control (MikroTik RB750UPr2), real-time monitoring, and a web-based admin dashboard.',
-  imageSrc: '/JobPortal.png',
+  imageSrc: '/placeholder.svg',
   tags: ['React', 'Node.js', 'Next.js', 'MySQL', 'Prisma', 'M-Pesa', 'MikroTik'],
   liveDemoUrl: 'https://anotherone-production-dcdb.up.railway.app',
   githubUrl: 'https://github.com/mwakidenis/Mpesa-Based_Wi-Fi-Hotspot_Billing_System',
