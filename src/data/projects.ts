@@ -1,54 +1,32 @@
-import type { Project } from '@/types';
+import { Project } from '@/types';
 
-export const PROJECTS: Project[] = [
-  {
-    id: 'university-chatbot',
-    title: 'University Chatbot (MUST)',
-    description: 'A chatbot project for Meru University of Science and Technology.',
-    imageSrc: '/placeholder.svg',
-    tags: ['JavaScript', 'Python', 'HTML', 'Flask'],
-    githubUrl: 'https://github.com/mwakidenis1/university-chatbot',
-    language: 'Python',
-    stars: 4,
-    license: 'MIT',
-    updated: '3 days ago',
-  },
-  {
-    id: 'meta-onion',
-    title: 'meta-onion',
-    description: 'An educational reverse-shell orchestration project using Tor, reverse-proxy, and Nginx technologies. Use responsibly.',
-    imageSrc: '/placeholder.svg',
-    tags: ['Reverse Shell', 'Orchestration Framework', 'Tor', 'Orchestration', 'Reverse Proxy', 'Nginx Proxy', 'Onion'],
-    githubUrl: 'https://github.com/mwakidenis1/meta-onion',
-    language: 'Shell',
-    stars: 17,
-    license: 'Other',
-    updated: '2 weeks ago',
-  },
-  {
-    id: 'ibuku',
-    title: 'ibuku',
-    description: 'A local-first authoring and publishing studio for novelists, with multi-strand timelines, codexes, dual-view comments, and typesetting.',
-    imageSrc: '/placeholder.svg',
-    tags: ['JavaScript', 'CSS', 'Shell', 'HTML', 'Swift', 'Rust', 'Windows 10'],
-    githubUrl: 'https://github.com/mwakidenis1/ibuku',
-    language: 'TypeScript',
-    stars: 19,
-    forks: 8,
-    license: 'Other',
-    updated: '2 weeks ago',
-  },
-  {
-    id: 'systems-programming-assignment',
-    title: 'CCS3301 Systems Programming Assignment',
-    description: 'A C# Windows Forms desktop application on .NET 8 that simulates a commercial parking operation.',
-    imageSrc: '/placeholder.svg',
-    tags: ['Markdown', 'Kernel', 'Sockets', 'Memory Management', 'Windows Forms', 'Process Management', 'Input/Output'],
-    githubUrl: 'https://github.com/mwakidenis1/CCS3301-Systems-Programming-Assignment',
-    language: 'C#',
-    stars: 19,
-    forks: 12,
-    license: 'MIT',
-    updated: '2 weeks ago',
-  },
+// Featured project - Mpesa WiFi Billing System (always pinned at top)
+export const FEATURED_PROJECT: Project = {
+  id: '1',
+  title: 'Mpesa-Based Wi-Fi Hotspot Billing System 🧾',
+  description: 'A Wi-Fi hotspot billing system with M-Pesa STK Push, Okoa Internet option, time-based access, MikroTik control (MikroTik RB750UPr2), real-time monitoring, and a web-based admin dashboard.',
+  imageSrc: '/placeholder.svg',
+  tags: ['React', 'Node.js', 'Next.js', 'MySQL', 'Prisma', 'M-Pesa', 'MikroTik'],
+  liveDemoUrl: 'https://anotherone-production-dcdb.up.railway.app',
+  githubUrl: 'https://github.com/mwakidenis/Mpesa-Based_Wi-Fi-Hotspot_Billing_System',
+  year: '2025',
+  type: 'Web App',
+  featured: true,
+};
+
+// Other hardcoded projects to keep (if any)
+export const STATIC_PROJECTS: Project[] = [
+  // Add any static projects here that shouldn't come from GitHub
+];
+
+// GitHub repo whitelist - these repos will be fetched from GitHub API
+export const GITHUB_WHITELIST = [
+  'Mpesa-Based_Wi-Fi-Hotspot_Billing_System',
+  'HornBill',
+  'shamba-smart-scan',
+  'react-portfolio',
+  'denis-portfolio',
+  'my-portfolio',
+  'wifi-billing-system',
+  'mpesa-integration',
 ];
