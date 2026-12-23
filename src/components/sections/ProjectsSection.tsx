@@ -27,41 +27,47 @@ type Project = {
   type: string;
 };
 
-// Create projects data
 const projects: Project[] = [
   {
-    id: "1",
-    title: "Mpesa-Based Wi-Fi Hotspot Billing System 🧾",
-    description: "A Wi-Fi hotspot billing system with M-Pesa STK Push, Okoa Internet option, time-based access, MikroTik control(MikroTik RB750UPr2), real-time monitoring, and a web-based admin dashboard.",
+    id: "university-chatbot",
+    title: "University Chatbot (MUST)",
+    description: "A chatbot project for Meru University of Science and Technology.",
     imageSrc: "/placeholder.svg",
-    tags: ["React", "Node.js", "Next.js", "MySQL", "Prisma", "M-Pesa", "MikroTik"],
-    liveDemoUrl: "https://anotherone-production-dcdb.up.railway.app",
-    githubUrl: "https://github.com/mwakidenis/Mpesa-Based_Wi-Fi-Hotspot_Billing_System", 
-    year: "2025",
-    type: "Web App"
-  },
-  {
-    id: "2",
-    title: "HornBill 🚀📡",
-    description: "A modern Mikrotik billing system inspired by iBNuX and built on the PHPNuxBill architecture. Features include payment gateway integration, SMS login validation, WhatsApp notifications for consumers, Telegram notifications for admins, advanced monitoring and analytics, and a modern user-friendly interface.",
-    imageSrc: "/placeholder.svg",
-    tags: ["PHP", "Mikrotik", "FreeRADIUS", "PostgreS", "MPesa", "Telegram API", "WhatsApp API"],
-    liveDemoUrl: "https://mwakidenis.pages.dev/",
-    githubUrl: "https://github.com/mwakidenis/HornBill",
+    tags: ["JavaScript", "Python", "HTML", "Flask"],
+    githubUrl: "https://github.com/mwakidenis1/university-chatbot",
     year: "2026",
-    type: "Mikrotik Billing System"
+    type: "Python"
   },
   {
-    id: "3",
-    title: "🌱 AI-Powered Plant Health Assistant",
-    description: "An intelligent plant health assistant powered by AI for real-time crop diagnostics and care. Includes image-based disease detection, expert treatment recommendations, and interactive insights to help farmers make informed, data-driven decisions. 🌿📊",
+    id: "meta-onion",
+    title: "meta-onion",
+    description: "Educational project. Use only in authorized environments. The repository owner is not responsible for misuse; users are responsible for their actions.",
     imageSrc: "/placeholder.svg",
-    tags: ["React", "Supabase", "Material UI", "AI & ML", "PostgreSQL"],
-    liveDemoUrl: "https://shamba-smart-scan.vercel.app/",
-    githubUrl: "https://github.com/mwakidenis/shamba-smart-scan.git",
-    year: "2023",
-    type: "AI Tool"
-  }
+    tags: ["Reverse Shell", "Orchestration Framework", "Tor", "Orchestration", "Reverse Proxy", "Nginx Proxy", "Onion"],
+    githubUrl: "https://github.com/mwakidenis1/meta-onion",
+    year: "2026",
+    type: "Shell"
+  },
+  {
+    id: "ibuku",
+    title: "ibuku",
+    description: "A private, local-first authoring and publishing studio for novelists with multi-strand timelines, living codexes, dual-view comments, and typesetting.",
+    imageSrc: "/placeholder.svg",
+    tags: ["JavaScript", "CSS", "Shell", "HTML", "Swift", "Rust", "Windows 10"],
+    githubUrl: "https://github.com/mwakidenis1/ibuku",
+    year: "2026",
+    type: "TypeScript"
+  },
+  {
+    id: "CCS3301-Systems-Programming-Assignment",
+    title: "CCS3301 Systems Programming Assignment",
+    description: "A C# Windows Forms desktop application on .NET 8 that simulates a commercial parking operation.",
+    imageSrc: "/placeholder.svg",
+    tags: ["Markdown", "Kernel", "Sockets", "Memory Management", "Windows Forms", "Process Management", "Input/Output"],
+    githubUrl: "https://github.com/mwakidenis1/CCS3301-Systems-Programming-Assignment",
+    year: "2026",
+    type: "C#"
+  },
 ];
 
 const ProjectsSection = () => {
@@ -69,12 +75,10 @@ const ProjectsSection = () => {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [yearFilter, setYearFilter] = useState<string>("all");
 
-  // Get unique technologies, types and years
   const technologies = Array.from(new Set(projects.flatMap(project => project.tags)));
   const types = Array.from(new Set(projects.map(project => project.type)));
   const years = Array.from(new Set(projects.map(project => project.year)));
 
-  // Filter projects
   const filteredProjects = projects.filter(project => {
     const matchesTechnology = technologyFilter === "all" || project.tags.includes(technologyFilter);
     const matchesType = typeFilter === "all" || project.type === typeFilter;
@@ -83,7 +87,6 @@ const ProjectsSection = () => {
     return matchesTechnology && matchesType && matchesYear;
   });
 
-  // Reset all filters
   const resetFilters = () => {
     setTechnologyFilter("all");
     setTypeFilter("all");
