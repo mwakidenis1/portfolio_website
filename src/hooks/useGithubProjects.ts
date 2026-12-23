@@ -2,15 +2,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { GithubRepo } from '@/types';
 
 // Whitelist of repos to display
-const FEATURED_REPOS = [
-  'Mpesa-Based_Wi-Fi-Hotspot_Billing_System',
-  'HornBill',
-  'shamba-smart-scan',
-  'react-portfolio',
-  'denis-portfolio',
-  'my-portfolio',
-  'wifi-billing-system',
-  'mpesa-integration',
+const PROJECT_REPOS = [
+  'university-chatbot',
+  'meta-onion',
+  'ibuku',
+  'CCS3301-Systems-Programming-Assignment',
 ];
 
 export interface TransformedProject {
@@ -74,7 +70,7 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
 
       // Filter repos by whitelist
       const filteredRepos = data.filter((repo) => {
-        return FEATURED_REPOS.includes(repo.name);
+        return PROJECT_REPOS.includes(repo.name);
       });
 
       // Transform and sort repos
