@@ -31,37 +31,37 @@ type Project = {
 const projects: Project[] = [
   {
     id: "1",
-    title: "University Chatbot (MUST) 🎓",
-    description: "Flask-powered chatbot answering questions about Meru University of Science and Technology using the 2025-2026 prospectus, with progressive streaming, push-to-talk STT/TTS, multimodal document parsing, and inline widgets.",
+    title: "Mpesa-Based Wi-Fi Hotspot Billing System 🧾",
+    description: "A Wi-Fi hotspot billing system with M-Pesa STK Push, Okoa Internet option, time-based access, MikroTik control(MikroTik RB750UPr2), real-time monitoring, and a web-based admin dashboard.",
     imageSrc: "/placeholder.svg",
-    tags: ["Python", "Flask", "JavaScript", "HTML", "Multimodal UX", "STT/TTS"],
-    liveDemoUrl: "",
-    githubUrl: "https://github.com/mwakidenis1/university-chatbot",
-    year: "2026",
-    type: "AI Chatbot"
+    tags: ["React", "Node.js", "Next.js", "MySQL", "Prisma", "M-Pesa", "MikroTik"],
+    liveDemoUrl: "https://anotherone-production-dcdb.up.railway.app",
+    githubUrl: "https://github.com/mwakidenis/Mpesa-Based_Wi-Fi-Hotspot_Billing_System",
+    year: "2025",
+    type: "Web App"
   },
   {
     id: "2",
-    title: "ibuku ✍️",
-    description: "Local-first authoring and publishing studio for novelists featuring dual-view comments, multi-strand timelines, worldbuilding codexes, offline Kokoro TTS proofreading, cover design, and PDF/EPUB 3/Shunn exports.",
+    title: "HornBill 🚀📡",
+    description: "A modern Mikrotik billing system inspired by iBNuX and built on the PHPNuxBill architecture. Features include payment gateway integration, SMS login validation, WhatsApp notifications for consumers, Telegram notifications for admins, advanced monitoring and analytics, and a modern user-friendly interface.",
     imageSrc: "/placeholder.svg",
-    tags: ["TypeScript", "Tauri", "Rust", "CSS", "HTML", "Kokoro TTS", "EPUB 3"],
-    liveDemoUrl: "https://authoring-suite.pages.dev/",
-    githubUrl: "https://github.com/mwakidenis1/ibuku",
+    tags: ["PHP", "Mikrotik", "FreeRADIUS", "PostgreS", "MPesa", "Telegram API", "WhatsApp API"],
+    liveDemoUrl: "https://mwakidenis.pages.dev/",
+    githubUrl: "https://github.com/mwakidenis/HornBill",
     year: "2026",
-    type: "Desktop & Web App"
+    type: "Mikrotik Billing System"
   },
   {
     id: "3",
-    title: "Commercial Parking Management System 🖥️",
-    description: "C# Windows Forms (.NET 8) lab application simulating commercial parking operations while demonstrating OS primitives: P/Invoke process control, named-pipe IPC, shared memory with mutexes, TCP sockets, memory/GC, I/O, and file subsystems.",
+    title: "🌱 AI-Powered Plant Health Assistant",
+    description: "An intelligent plant health assistant powered by AI for real-time crop diagnostics and care. Includes image-based disease detection, expert treatment recommendations, and interactive insights to help farmers make informed, data-driven decisions. 🌿📊",
     imageSrc: "/placeholder.svg",
-    tags: ["C#", ".NET 8", "Windows Forms", "P/Invoke", "Named Pipes", "TCP Sockets"],
-    liveDemoUrl: "",
-    githubUrl: "https://github.com/mwakidenis1/CCS3301-Systems-Programming-Assignment",
-    year: "2026",
-    type: "Desktop App"
-  },
+    tags: ["React", "Supabase", "Material UI", "AI & ML", "PostgreSQL"],
+    liveDemoUrl: "https://shamba-smart-scan.vercel.app/",
+    githubUrl: "https://github.com/mwakidenis/shamba-smart-scan.git",
+    year: "2023",
+    type: "AI Tool"
+  }
 ];
 
 const ProjectsSection = () => {
