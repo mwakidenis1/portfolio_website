@@ -1,8 +1,8 @@
-# Mwaki Denis — Portfolio
+# 🌈 Portfolio
 
-A responsive portfolio and blog built with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
+✨ A responsive portfolio and blog built with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
 
-## Run locally
+## 🧰 Run Locally
 
 Requires Node.js 18 or later.
 
@@ -13,23 +13,23 @@ npm run dev
 
 Create a production build with `npm run build`; the output is written to `dist/`.
 
-## Deploy to Cloudflare Pages
+## ☁️ Deploy to Cloudflare Pages
 
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages** and create a Pages application connected to this GitHub repository.
-2. Select the `main` branch for production deployments.
-3. Set the build command to `npm run build` and the build output directory to `dist`.
-4. Start the deployment. Cloudflare Pages will build and publish the site; subsequent pushes to `main` trigger deployments.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages** and connect this GitHub repository.
+2. Select `main` as the production branch.
+3. Set the build command to `npm run build` and the output directory to `dist`.
+4. Deploy 🚀. New pushes to `main` publish production updates.
 
-The site uses client-side routes, which Cloudflare Pages serves through its single-page application fallback.
+Cloudflare Pages serves client-side routes through its single-page application fallback.
 
-Optional build environment variables:
+### ⚙️ Optional Build Variables
 
-- `VITE_GITHUB_USERNAME` — GitHub username used for project listings; defaults to `mwakidenis`.
-- `VITE_GITHUB_TOKEN` — optional GitHub API token for a higher API rate limit. Vite embeds `VITE_` variables in browser code, so this value is public; do not use a secret or privileged token.
+- `VITE_GITHUB_USERNAME` — username for project listings (default: `mwakidenis`).
+- `VITE_GITHUB_TOKEN` — optional API token for a higher rate limit. `VITE_` values are public in browser code; never use a privileged secret.
 
-## 👀 Preview Deployments
+## 🔎 Preview Deployments
 
-Cloudflare Pages builds previews for pull requests and non-`main` branches at `*.kivy.pages.dev` 🚀. The `main` branch deploys to production 🌐.
+Pull requests and non-`main` branches get previews at `*.kivy.pages.dev` ✨. The `main` branch deploys to production 🌐.
 
 ---
 
