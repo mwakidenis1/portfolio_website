@@ -645,25 +645,17 @@ const TetrisSection = () => {
   };
 
   useEffect(() => {
-    const preventScroll = (e: WheelEvent) => {
-      if (isGamePlaying) {
-        e.preventDefault();
-      }
-    };
-
     const preventKeyScroll = (e: KeyboardEvent) => {
-      if (isGamePlaying && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageUp' || e.key === 'PageDown' || e.key === 'Home' || e.key === 'End')) {
+      if (isGamePlaying && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === ' ')) {
         e.preventDefault();
       }
     };
 
     if (isGamePlaying) {
-      document.addEventListener('wheel', preventScroll, { passive: false });
       document.addEventListener('keydown', preventKeyScroll);
     }
 
     return () => {
-      document.removeEventListener('wheel', preventScroll);
       document.removeEventListener('keydown', preventKeyScroll);
     };
   }, [isGamePlaying]);
