@@ -31,37 +31,37 @@ type Project = {
 const projects: Project[] = [
   {
     id: "1",
-    title: "Mpesa-Based Wi-Fi Hotspot Billing System 🧾",
-    description: "A Wi-Fi hotspot billing system with M-Pesa STK Push, Okoa Internet option, time-based access, MikroTik control(MikroTik RB750UPr2), real-time monitoring, and a web-based admin dashboard.",
+    title: "University Chatbot (MUST) 🎓",
+    description: "Flask-powered chatbot answering questions about Meru University of Science and Technology using the 2025-2026 prospectus, with progressive streaming, push-to-talk STT/TTS, multimodal document parsing, and inline widgets.",
     imageSrc: "/placeholder.svg",
-    tags: ["React", "Node.js", "Next.js", "MySQL", "Prisma", "M-Pesa", "MikroTik"],
-    liveDemoUrl: "https://anotherone-production-dcdb.up.railway.app",
-    githubUrl: "https://github.com/mwakidenis/Mpesa-Based_Wi-Fi-Hotspot_Billing_System",
-    year: "2025",
-    type: "Web App"
+    tags: ["Python", "Flask", "JavaScript", "HTML", "Multimodal UX", "STT/TTS"],
+    liveDemoUrl: "",
+    githubUrl: "https://github.com/mwakidenis1/university-chatbot",
+    year: "2026",
+    type: "AI Chatbot"
   },
   {
     id: "2",
-    title: "HornBill 🚀📡",
-    description: "A modern Mikrotik billing system inspired by iBNuX and built on the PHPNuxBill architecture. Features include payment gateway integration, SMS login validation, WhatsApp notifications for consumers, Telegram notifications for admins, advanced monitoring and analytics, and a modern user-friendly interface.",
+    title: "ibuku ✍️",
+    description: "Local-first authoring and publishing studio for novelists featuring dual-view comments, multi-strand timelines, worldbuilding codexes, offline Kokoro TTS proofreading, cover design, and PDF/EPUB 3/Shunn exports.",
     imageSrc: "/placeholder.svg",
-    tags: ["PHP", "Mikrotik", "FreeRADIUS", "PostgreS", "MPesa", "Telegram API", "WhatsApp API"],
-    liveDemoUrl: "https://mwakidenis.pages.dev/",
-    githubUrl: "https://github.com/mwakidenis/HornBill",
+    tags: ["TypeScript", "Tauri", "Rust", "CSS", "HTML", "Kokoro TTS", "EPUB 3"],
+    liveDemoUrl: "https://authoring-suite.pages.dev/",
+    githubUrl: "https://github.com/mwakidenis1/ibuku",
     year: "2026",
-    type: "Mikrotik Billing System"
+    type: "Desktop & Web App"
   },
   {
     id: "3",
-    title: "🌱 AI-Powered Plant Health Assistant",
-    description: "An intelligent plant health assistant powered by AI for real-time crop diagnostics and care. Includes image-based disease detection, expert treatment recommendations, and interactive insights to help farmers make informed, data-driven decisions. 🌿📊",
+    title: "Commercial Parking Management System 🖥️",
+    description: "C# Windows Forms (.NET 8) lab application simulating commercial parking operations while demonstrating OS primitives: P/Invoke process control, named-pipe IPC, shared memory with mutexes, TCP sockets, memory/GC, I/O, and file subsystems.",
     imageSrc: "/placeholder.svg",
-    tags: ["React", "Supabase", "Material UI", "AI & ML", "PostgreSQL"],
-    liveDemoUrl: "https://shamba-smart-scan.vercel.app/",
-    githubUrl: "https://github.com/mwakidenis/shamba-smart-scan.git",
-    year: "2023",
-    type: "AI Tool"
-  }
+    tags: ["C#", ".NET 8", "Windows Forms", "P/Invoke", "Named Pipes", "TCP Sockets"],
+    liveDemoUrl: "",
+    githubUrl: "https://github.com/mwakidenis1/CCS3301-Systems-Programming-Assignment",
+    year: "2026",
+    type: "Desktop App"
+  },
 ];
 
 const ProjectsSection = () => {
