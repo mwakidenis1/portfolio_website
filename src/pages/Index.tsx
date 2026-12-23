@@ -4,7 +4,6 @@ import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { ChevronUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 // Import main sections directly
@@ -38,7 +37,6 @@ const SectionSkeleton = () => (
 const Index = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [lowEndDevice, setLowEndDevice] = useState(false);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -46,30 +44,6 @@ const Index = () => {
     const timer = setTimeout(() => {
       setIsLoaded(true);
     }, 100);
-    
-    // Check if device is low-end based on memory and processor
-    const checkDevicePerformance = () => {
-      // @ts-ignore - Some browsers support this API
-      if (navigator.deviceMemory && navigator.deviceMemory < 4) {
-        setLowEndDevice(true);
-        return;
-      }
-      
-      // Using a simple time-based test as fallback
-      const start = performance.now();
-      let sum = 0;
-      for (let i = 0; i < 1000000; i++) {
-        sum += i;
-      }
-      const end = performance.now();
-      
-      // If the test takes more than 100ms, consider it a low-end device
-      if (end - start > 100) {
-        setLowEndDevice(true);
-      }
-    };
-    
-    checkDevicePerformance();
     
     const handleScroll = () => {
       // Use requestAnimationFrame for smoother scroll event handling
@@ -116,17 +90,8 @@ const Index = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Customize ScrollArea options based on device
-  // Fix: Use proper type literal instead of string variable
-  const scrollAreaProps = {
-    className: "h-screen w-full",
-    // Use simpler scroll behavior on low-end devices
-    type: lowEndDevice ? "auto" as const : "hover" as const
-  };
-
   return (
-    <ScrollArea {...scrollAreaProps}>
-      <div className={`flex flex-col min-h-screen w-full overflow-hidden transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`flex flex-col min-h-screen w-full overflow-hidden transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
         <Navbar />
         
         <main className="flex-1 w-full">
@@ -198,8 +163,7 @@ const Index = () => {
           phoneNumber="254798750585" 
           message="Hi Mwaki Denis👋! I saw your amazing✨ portfolio and I'm interested in working together🤝 on a project. When would be a good time to chat?"
         />
-      </div>
-    </ScrollArea>
+    </div>
   );
 };
 
