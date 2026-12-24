@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
 import SectionHeading from "@/components/SectionHeading";
@@ -64,6 +64,12 @@ const projects: Project[] = [
   },
 ];
 
+const filterMenuStyle: CSSProperties = {
+  maxHeight: "min(24rem, var(--radix-dropdown-menu-content-available-height, 70vh))",
+  overflowY: "auto",
+  overscrollBehaviorY: "auto",
+};
+
 const ProjectsSection = () => {
   const [technologyFilter, setTechnologyFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -114,7 +120,9 @@ const ProjectsSection = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
-                  className="min-w-[200px] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain"
+                  collisionPadding={12}
+                  className="min-w-[200px]"
+                  style={filterMenuStyle}
                 >
                   <DropdownMenuLabel>Filter by Technology</DropdownMenuLabel>
                   <DropdownMenuSeparator />
@@ -137,7 +145,9 @@ const ProjectsSection = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
-                  className="min-w-[200px] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain"
+                  collisionPadding={12}
+                  className="min-w-[200px]"
+                  style={filterMenuStyle}
                 >
                   <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
                   <DropdownMenuSeparator />
@@ -160,7 +170,9 @@ const ProjectsSection = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
-                  className="min-w-[200px] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain"
+                  collisionPadding={12}
+                  className="min-w-[200px]"
+                  style={filterMenuStyle}
                 >
                   <DropdownMenuLabel>Filter by Year</DropdownMenuLabel>
                   <DropdownMenuSeparator />
@@ -212,7 +224,7 @@ const ProjectsSection = () => {
         <ScrollReveal delay={300}>
           <div className="mt-12 text-center">
             <Button variant="outline" asChild>
-              <a href="https://github.com/mwakidenis?tab=repositories" target="_blank" rel="noopener noreferrer">
+              <a href="https://github.com/mwakidenis1?tab=repositories" target="_blank" rel="noopener noreferrer">
                 View All Projects🧾 <span className="ml-1">🔍</span>
               </a>
             </Button>
