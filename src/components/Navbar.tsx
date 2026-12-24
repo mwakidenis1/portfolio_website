@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, Code, Sparkles } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -82,22 +82,11 @@ const Navbar = () => {
       <div className="container flex items-center justify-between px-4 mx-auto max-w-[1400px]">
         <Link 
           to="/" 
-          className="font-heading text-lg sm:text-xl font-bold flex items-center gap-2"
+          className="font-blackletter text-2xl sm:text-3xl leading-none font-bold tracking-wide text-white transition-opacity hover:opacity-80"
+          aria-label="Begnitas home"
           onClick={closeMenu}
         >
-          {/* Improved logo with better color contrast for both light and dark modes */}
-          <div className="relative flex items-center">
-            <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-400 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-gradient-shift"></div>
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-background rounded-lg ring-1 ring-gray-400/50 dark:ring-white/50 overflow-hidden">
-              <Code className="text-primary w-5 h-5 sm:w-6 sm:h-6 z-10" />
-              <Sparkles className="absolute text-primary/90 w-6 h-6 sm:w-8 sm:h-8 animate-pulse-slow" />
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/40 to-purple-500/40 animate-pulse"></div>
-            </div>
-            <span className="ml-2 font-extrabold tracking-tight text-sm sm:text-base">
-              <span className="text-foreground bg-clip-text">Mwaki</span>
-              <span className="text-foreground bg-clip-text">Denis</span>
-            </span>
-          </div>
+          Begnitas
         </Link>
         
         {/* Desktop Nav */}
