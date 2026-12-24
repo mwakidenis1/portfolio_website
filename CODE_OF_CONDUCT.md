@@ -1,6 +1,6 @@
 # Code of Conduct
 
-## Our commitment 
+## Our commitment  
 
 Everyone participating in this project should be able to contribute in a
 welcoming, respectful, and constructive environment, regardless of background,
