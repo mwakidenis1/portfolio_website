@@ -33,7 +33,7 @@ const projects: Project[] = [
     id: "1",
     title: "University Chatbot (MUST) 🎓",
     description: "Flask-powered chatbot answering questions about Meru University of Science and Technology using the 2025-2026 prospectus, with progressive streaming, push-to-talk STT/TTS, multimodal document parsing, and inline widgets.",
-    imageSrc: "/placeholder.svg",
+    imageSrc: "/chatbot.png",
     tags: ["Python", "Flask", "JavaScript", "HTML", "Multimodal UX", "STT/TTS"],
     liveDemoUrl: "",
     githubUrl: "https://github.com/mwakidenis1/university-chatbot",
@@ -44,7 +44,7 @@ const projects: Project[] = [
     id: "2",
     title: "ibuku ✍️",
     description: "Local-first authoring and publishing studio for novelists featuring dual-view comments, multi-strand timelines, worldbuilding codexes, offline Kokoro TTS proofreading, cover design, and PDF/EPUB 3/Shunn exports.",
-    imageSrc: "/placeholder.svg",
+    imageSrc: "/ibuku.png",
     tags: ["TypeScript", "Tauri", "Rust", "CSS", "HTML", "Kokoro TTS", "EPUB 3"],
     liveDemoUrl: "https://authoring-suite.pages.dev/",
     githubUrl: "https://github.com/mwakidenis1/ibuku",
@@ -54,8 +54,8 @@ const projects: Project[] = [
   {
     id: "3",
     title: "Commercial Parking Management System 🖥️",
-    description: "C# Windows Forms (.NET 8) lab application simulating commercial parking operations while demonstrating OS primitives: P/Invoke process control, named-pipe IPC, shared memory with mutexes, TCP sockets, memory/GC, I/O, and file subsystems.",
-    imageSrc: "/placeholder.svg",
+    description: "Commercial parking management desktop application built with C# and .NET 8 using Windows Forms.",
+    imageSrc: "/parking.jpg",
     tags: ["C#", ".NET 8", "Windows Forms", "P/Invoke", "Named Pipes", "TCP Sockets"],
     liveDemoUrl: "",
     githubUrl: "https://github.com/mwakidenis1/CCS3301-Systems-Programming-Assignment",
@@ -105,14 +105,17 @@ const ProjectsSection = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sm:mb-10">
             <div className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
               {/* Technology filter */}
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="gap-2">
                     <Filter className="h-4 w-4" />
                     Technology: {technologyFilter === "all" ? "All" : technologyFilter}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-[200px]">
+                <DropdownMenuContent
+                  align="start"
+                  className="min-w-[200px] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain"
+                >
                   <DropdownMenuLabel>Filter by Technology</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuRadioGroup value={technologyFilter} onValueChange={setTechnologyFilter}>
@@ -125,14 +128,17 @@ const ProjectsSection = () => {
               </DropdownMenu>
 
               {/* Project type filter */}
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="gap-2">
                     <Filter className="h-4 w-4" />
                     Type: {typeFilter === "all" ? "All" : typeFilter}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-[200px]">
+                <DropdownMenuContent
+                  align="start"
+                  className="min-w-[200px] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain"
+                >
                   <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuRadioGroup value={typeFilter} onValueChange={setTypeFilter}>
@@ -145,14 +151,17 @@ const ProjectsSection = () => {
               </DropdownMenu>
 
               {/* Year filter */}
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="gap-2">
                     <Filter className="h-4 w-4" />
                     Year: {yearFilter === "all" ? "All" : yearFilter}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-[200px]">
+                <DropdownMenuContent
+                  align="start"
+                  className="min-w-[200px] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain"
+                >
                   <DropdownMenuLabel>Filter by Year</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuRadioGroup value={yearFilter} onValueChange={setYearFilter}>

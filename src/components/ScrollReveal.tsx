@@ -27,6 +27,8 @@ const ScrollReveal = ({
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isReducedMotion, setIsReducedMotion] = useState(false);
+  const isVisibleRef = useRef(false);
+  isVisibleRef.current = isVisible;
   
   // Check for reduced motion preference
   useEffect(() => {
@@ -51,18 +53,27 @@ const ScrollReveal = ({
     const currentRef = ref.current;
     if (!currentRef) return;
     
-    // Use the Intersection Observer API for better performance
+    let revealTimer: number | null = null;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // Only trigger animation when element enters viewport
-        if (entry.isIntersecting && !isVisible) {
-          // Only set once to avoid unnecessary rerenders
-          setTimeout(() => {
+        if (entry.isIntersecting && !isVisibleRef.current && revealTimer === null) {
+          if (once) {
+            observer.unobserve(currentRef);
+          }
+          revealTimer = window.setTimeout(() => {
+            revealTimer = null;
+            isVisibleRef.current = true;
             setIsVisible(true);
           }, delay);
-        } else if (!entry.isIntersecting && !once && isVisible) {
-          // If not using once, reset visibility when element leaves viewport
-          setIsVisible(false);
+        } else if (!entry.isIntersecting && !once) {
+          if (revealTimer !== null) {
+            clearTimeout(revealTimer);
+            revealTimer = null;
+          }
+          if (isVisibleRef.current) {
+            isVisibleRef.current = false;
+            setIsVisible(false);
+          }
         }
       },
       {
@@ -74,11 +85,12 @@ const ScrollReveal = ({
     observer.observe(currentRef);
     
     return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef);
+      observer.disconnect();
+      if (revealTimer !== null) {
+        clearTimeout(revealTimer);
       }
     };
-  }, [threshold, delay, isVisible, once, rootMargin, disabled, isReducedMotion]);
+  }, [threshold, delay, once, rootMargin, disabled, isReducedMotion]);
   
   // Define animation classes based on direction
   let animationClass = 'reveal-up';
@@ -96,7 +108,6 @@ const ScrollReveal = ({
       ref={ref}
       className={`reveal ${animationClass} ${isVisible ? 'reveal-visible' : ''} ${className}`}
       style={{ 
-        willChange: 'opacity, transform',
         transitionDuration: `${duration}ms`,
         // Use hardware acceleration for smoother animations
         transform: isVisible ? 'translate3d(0, 0, 0)' : undefined
