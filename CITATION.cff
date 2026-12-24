@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Mwaki Denis Portfolio Website"
+authors:
+  - name: "Mwaki Denis"
+type: software
+abstract: >-
+  A responsive personal portfolio website showcasing projects, skills,
+  experience, and creative work.
+url: "https://mwakidenis.pages.dev/"
+repository-code: "https://github.com/mwakidenis1/portfolio_website"
+license: "GPL-3.0-only"
+keywords:
+  - portfolio
+  - React
+  - TypeScript
