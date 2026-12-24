@@ -1,0 +1,9 @@
+# GNU General Public License v3.0 only
+
+Copyright (C) 2026 Mwaki Denis
+
+SPDX-License-Identifier: GPL-3.0-only
+
+This project is licensed under the GNU General Public License v3.0 only. The
+full license terms are available at
+<https://www.gnu.org/licenses/gpl-3.0.html>.
