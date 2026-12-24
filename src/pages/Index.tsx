@@ -44,12 +44,16 @@ const Index = () => {
     const timer = setTimeout(() => {
       setIsLoaded(true);
     }, 100);
+    let scrollFrame: number | null = null;
+    let hashScrollTimer: number | null = null;
     
     const handleScroll = () => {
-      // Use requestAnimationFrame for smoother scroll event handling
-      requestAnimationFrame(() => {
-        setShowScrollTop(window.scrollY > 300);
-      });
+      if (scrollFrame === null) {
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = null;
+          setShowScrollTop(window.scrollY > 300);
+        });
+      }
     };
     
     // Add hash change event to improve navigation
@@ -58,8 +62,11 @@ const Index = () => {
       if (hash) {
         const element = document.querySelector(hash);
         if (element) {
-          // Add slight delay to ensure smooth scrolling
-          setTimeout(() => {
+          if (hashScrollTimer !== null) {
+            clearTimeout(hashScrollTimer);
+          }
+          hashScrollTimer = window.setTimeout(() => {
+            hashScrollTimer = null;
             element.scrollIntoView({ 
               behavior: 'smooth',
               block: 'start'
@@ -75,14 +82,18 @@ const Index = () => {
     
     // Passive true improves scroll performance
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    // Add CSS to improve scrolling performance
-    document.documentElement.style.scrollBehavior = 'smooth';
+    handleScroll();
     
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('hashchange', handleHashChange);
       clearTimeout(timer);
+      if (scrollFrame !== null) {
+        cancelAnimationFrame(scrollFrame);
+      }
+      if (hashScrollTimer !== null) {
+        clearTimeout(hashScrollTimer);
+      }
     };
   }, []);
 
