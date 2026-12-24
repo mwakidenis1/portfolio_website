@@ -82,7 +82,7 @@ const Navbar = () => {
       <div className="container flex items-center justify-between px-4 mx-auto max-w-[1400px]">
         <Link 
           to="/" 
-          className="font-blackletter text-2xl sm:text-3xl leading-none font-bold tracking-wide text-white transition-opacity hover:opacity-80"
+          className="font-blackletter text-3xl sm:text-4xl leading-none font-bold tracking-wide text-foreground transition-opacity hover:opacity-80"
           aria-label="Begnitas home"
           onClick={closeMenu}
         >
