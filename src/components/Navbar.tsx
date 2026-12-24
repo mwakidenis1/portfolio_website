@@ -13,34 +13,45 @@ const Navbar = () => {
   const isMobile = useIsMobile();
 
   useEffect(() => {
+    let scrollFrame: number | null = null;
+
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-      
-      // Identify which section is currently in view
-      const sections = [
-        "home", "about", "career", "skills", 
-        "education", "projects", "blog", 
-        "testimonials", "contact"
-      ];
-      
-      const currentSection = sections.find(section => {
-        const element = document.getElementById(section);
-        if (!element) return false;
-        
-        const rect = element.getBoundingClientRect();
-        return rect.top <= 150 && rect.bottom >= 150;
+      if (scrollFrame !== null) return;
+
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = null;
+        setScrolled(window.scrollY > 20);
+
+        const sections = [
+          "home", "about", "career", "skills",
+          "education", "projects", "blog",
+          "testimonials", "contact"
+        ];
+
+        const currentSection = sections.find(section => {
+          const element = document.getElementById(section);
+          if (!element) return false;
+
+          const rect = element.getBoundingClientRect();
+          return rect.top <= 150 && rect.bottom >= 150;
+        });
+
+        if (currentSection) {
+          setActiveSection(currentSection);
+        }
       });
-      
-      if (currentSection) {
-        setActiveSection(currentSection);
-      }
     };
     
     window.addEventListener("scroll", handleScroll, { passive: true });
     // Call once to set initial active section
     handleScroll();
     
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollFrame !== null) {
+        window.cancelAnimationFrame(scrollFrame);
+      }
+    };
   }, []);
 
   // Close menu when clicking a link on mobile

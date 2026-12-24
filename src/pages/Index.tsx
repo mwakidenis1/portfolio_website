@@ -48,6 +48,11 @@ const Index = () => {
     let hashScrollTimer: number | null = null;
     
     const handleScroll = () => {
+      if (hashScrollTimer !== null) {
+        clearTimeout(hashScrollTimer);
+        hashScrollTimer = null;
+      }
+
       if (scrollFrame === null) {
         scrollFrame = requestAnimationFrame(() => {
           scrollFrame = null;
@@ -77,12 +82,11 @@ const Index = () => {
     };
     
     window.addEventListener('hashchange', handleHashChange);
-    // Check hash on initial load
-    handleHashChange();
-    
     // Passive true improves scroll performance
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
+    // Check hash on initial load after the scroll listener is ready.
+    handleHashChange();
     
     return () => {
       window.removeEventListener('scroll', handleScroll);

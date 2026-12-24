@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
 import SectionHeading from "@/components/SectionHeading";
@@ -64,14 +64,9 @@ const projects: Project[] = [
   },
 ];
 
-const filterMenuStyle: CSSProperties = {
-  maxHeight: "min(24rem, var(--radix-dropdown-menu-content-available-height, 70vh))",
-  overflowY: "auto",
-  overscrollBehaviorY: "auto",
-};
-
 const ProjectsSection = () => {
   const [technologyFilter, setTechnologyFilter] = useState<string>("all");
+  const [isTechnologyListOpen, setIsTechnologyListOpen] = useState(false);
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [yearFilter, setYearFilter] = useState<string>("all");
 
@@ -92,6 +87,7 @@ const ProjectsSection = () => {
   // Reset all filters
   const resetFilters = () => {
     setTechnologyFilter("all");
+    setIsTechnologyListOpen(false);
     setTypeFilter("all");
     setYearFilter("all");
   };
@@ -111,29 +107,44 @@ const ProjectsSection = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sm:mb-10">
             <div className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
               {/* Technology filter */}
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="gap-2">
-                    <Filter className="h-4 w-4" />
-                    Technology: {technologyFilter === "all" ? "All" : technologyFilter}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  collisionPadding={12}
-                  className="min-w-[200px]"
-                  style={filterMenuStyle}
+              <div className="w-full sm:w-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="gap-2"
+                  aria-expanded={isTechnologyListOpen}
+                  aria-controls="technology-filter-options"
+                  onClick={() => setIsTechnologyListOpen(open => !open)}
                 >
-                  <DropdownMenuLabel>Filter by Technology</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuRadioGroup value={technologyFilter} onValueChange={setTechnologyFilter}>
-                    <DropdownMenuRadioItem value="all">All Technologies</DropdownMenuRadioItem>
-                    {technologies.map(tech => (
-                      <DropdownMenuRadioItem key={tech} value={tech}>{tech}</DropdownMenuRadioItem>
+                  <Filter className="h-4 w-4" />
+                  Technology: {technologyFilter === "all" ? "All" : technologyFilter}
+                </Button>
+                {isTechnologyListOpen && (
+                  <div
+                    id="technology-filter-options"
+                    className="mt-2 flex w-full flex-wrap gap-2 rounded-md border bg-background p-3 sm:w-[min(32rem,70vw)]"
+                    role="group"
+                    aria-label="Filter by technology"
+                  >
+                    {["all", ...technologies].map(tech => (
+                      <Button
+                        key={tech}
+                        type="button"
+                        size="sm"
+                        variant={technologyFilter === tech ? "default" : "outline"}
+                        className="whitespace-nowrap"
+                        aria-pressed={technologyFilter === tech}
+                        onClick={() => {
+                          setTechnologyFilter(tech);
+                          setIsTechnologyListOpen(false);
+                        }}
+                      >
+                        {tech === "all" ? "All Technologies" : tech}
+                      </Button>
                     ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  </div>
+                )}
+              </div>
 
               {/* Project type filter */}
               <DropdownMenu modal={false}>
@@ -147,7 +158,6 @@ const ProjectsSection = () => {
                   align="start"
                   collisionPadding={12}
                   className="min-w-[200px]"
-                  style={filterMenuStyle}
                 >
                   <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
                   <DropdownMenuSeparator />
@@ -172,7 +182,6 @@ const ProjectsSection = () => {
                   align="start"
                   collisionPadding={12}
                   className="min-w-[200px]"
-                  style={filterMenuStyle}
                 >
                   <DropdownMenuLabel>Filter by Year</DropdownMenuLabel>
                   <DropdownMenuSeparator />
