@@ -50,7 +50,7 @@ const ArticleSteps = ({ steps }: { steps: { title: string; text: string }[] }) =
 );
 
 const BlogPost = () => {
-  const { id } = useParams();
+  const { slug } = useParams();
   const [post, setPost] = useState<BlogPostRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -59,13 +59,15 @@ const BlogPost = () => {
     setIsLoading(true);
     
     setTimeout(() => {
-      if (id) {
-        const foundPost = blogPosts.find(post => post.id.toString() === id);
+      if (slug) {
+        const foundPost = blogPosts.find(post =>
+          post.slug === slug || post.id.toString() === slug
+        );
         setPost(foundPost);
       }
       setIsLoading(false);
     }, 300);
-  }, [id]);
+  }, [slug]);
   
   if (isLoading) {
     return (
@@ -141,6 +143,27 @@ const BlogPost = () => {
             </div>
           </ScrollReveal>
           
+          {post.relatedResources && post.relatedResources.length > 0 && (
+            <ScrollReveal>
+              <div className="mt-10 rounded-xl border border-border/70 bg-card p-5">
+                <h3 className="mb-4 text-lg font-semibold">Related Resources</h3>
+                <div className="flex flex-wrap gap-2">
+                  {post.relatedResources.map((resource) => (
+                    <a
+                      key={resource.url}
+                      href={resource.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full border border-border bg-secondary/40 px-3 py-2 text-sm text-foreground transition-colors hover:border-primary/50 hover:bg-secondary"
+                    >
+                      {resource.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </ScrollReveal>
+          )}
+
           <ScrollReveal>
             <div className="rounded-xl overflow-hidden mb-8">
               <img 

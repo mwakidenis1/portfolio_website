@@ -26,16 +26,21 @@ const BlogSection = () => {
             <ScrollReveal key={post.id} delay={index * 100} direction="up">
               <article className="glass rounded-xl overflow-hidden hover-lift h-full flex flex-col transition-all duration-300 hover:shadow-lg hover:shadow-primary/20">
                 <div className="relative">
-                  <Link to={`/blog/${post.id}`} className="block overflow-hidden">
+                  <Link to={`/blog/${post.slug}`} className="block overflow-hidden">
                     <img 
                       src={post.image} 
                       alt={post.title} 
                       className="w-full h-52 object-cover transition-transform duration-500 hover:scale-105"
                     />
                   </Link>
-                  <Badge className="absolute top-3 right-3 bg-primary/80 hover:bg-primary text-white">
-                    {post.category}
-                  </Badge>
+                  <Link
+                    to={`/blog?category=${post.category.toLowerCase().replaceAll(" ", "-")}`}
+                    className="absolute top-3 right-3"
+                  >
+                    <Badge className="bg-primary/80 hover:bg-primary text-white">
+                      {post.category}
+                    </Badge>
+                  </Link>
                 </div>
                 
                 <div className="p-6 flex-1 flex flex-col">
@@ -52,7 +57,7 @@ const BlogSection = () => {
                   </div>
                   
                   <h3 className="text-xl font-bold mb-3 hover:text-primary transition-colors">
-                    <Link to={`/blog/${post.id}`} className="hover:underline underline-offset-4">
+                    <Link to={`/blog/${post.slug}`} className="hover:underline underline-offset-4">
                       {post.title}
                     </Link>
                   </h3>
@@ -63,12 +68,13 @@ const BlogSection = () => {
                   
                   <div className="flex flex-wrap gap-2 mb-4">
                     {post.tags.map((tag, idx) => (
-                      <span 
+                      <Link
                         key={idx} 
+                        to={`/blog?tag=${tag.toLowerCase().replaceAll(" ", "-").replaceAll("/", "-")}`}
                         className="px-2 py-1 text-xs rounded-full bg-secondary/50 text-muted-foreground"
                       >
                         #{tag}
-                      </span>
+                      </Link>
                     ))}
                   </div>
                   
@@ -78,7 +84,7 @@ const BlogSection = () => {
                       <span className="text-sm">{post.author}</span>
                     </div>
                     <Button variant="ghost" size="sm" className="hover:text-primary flex items-center gap-1" asChild>
-                      <Link to={`/blog/${post.id}`}>
+                      <Link to={`/blog/${post.slug}`}>
                         Read More
                         <ArrowRight size={14} />
                       </Link>
