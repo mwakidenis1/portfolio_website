@@ -72,6 +72,7 @@ const NewsletterSection = () => {
                       <FormItem>
                         <FormControl>
 <Input 
+                              id="name"
                               placeholder="Your name" 
                               {...field}
                             />
@@ -88,6 +89,7 @@ const NewsletterSection = () => {
                       <FormItem>
                         <FormControl>
 <Input 
+                              id="email"
                               placeholder="Your email address" 
                               type="email" 
                               {...field} 
