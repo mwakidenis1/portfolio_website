@@ -164,7 +164,7 @@ const Index = () => {
         {/* Scroll to top button - improved animation and mobile touch target */}
         <button
           onClick={scrollToTop}
-          className={`fixed right-4 sm:right-6 bottom-20 sm:bottom-24 p-2 sm:p-3 rounded-full bg-primary text-white shadow-lg transition-all duration-300 z-40 ${
+          className={`fixed right-4 sm:right-6 bottom-20 sm:bottom-24 p-2 sm:p-3 rounded-full border border-primary/40 bg-card text-primary shadow-lg transition-all duration-300 z-40 hover:bg-primary hover:text-primary-foreground dark:border-primary/60 dark:bg-primary dark:text-primary-foreground ${
             showScrollTop ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-90 translate-y-4 pointer-events-none'
           }`}
           aria-label="Scroll to top"
