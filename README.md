@@ -13,10 +13,10 @@ This portfolio showcases my projects, skills, experience, and creative work.
 - 🎨 Responsive design with dark and light themes
 - 👋 Animated hero, profile, career, and education sections
 - 🧠 Skills explorer and certificate gallery
-- 💼 Filterable project portfolio with demo and GitHub links
-- ✍️ Blog index and individual article pages
+- 💼 Three hand-curated featured projects with demo and GitHub links
+- ✍️ Repository-managed blog index with slug-based article pages and category/tag links; the first three articles have full content, while the others are previews
 - 🤖 Scripted chat assistant and interactive Tetris game
-- ⭐ Visitor ratings and feedback
+- ⭐ Formspree-backed rating submissions; visitors see their own saved rating, not a shared live total
 - 📬 Formspree contact form, email copy button, and WhatsApp link
 - 📄 Downloadable CV
 
@@ -65,7 +65,7 @@ Pull requests and non-`main` branches receive preview builds at `*.kivy.pages.de
 
 ## 🌐 Live Demo
 
-[Visit the portfolio](https://mwakidenis.pages.dev/) ✨
+[Visit the portfolio](https://kivy.pages.dev/) ✨
 
 ---
 
@@ -91,8 +91,8 @@ src/
 - 📧 [Email](mailto:mwakidenice@gmail.com)
 - 💬 [WhatsApp](https://wa.me/254798750585)
 - 💼 [LinkedIn](https://www.linkedin.com/in/denis-it-54199939a/)
-- 🐙 [GitHub](https://github.com/mwakidenis)
+- 🐙 [GitHub](https://github.com/mwakidenis1)
 
 ---
 
-Made by [mwakidenis](https://github.com/mwakidenis) 💻
+Made by [mwakidenis1](https://github.com/mwakidenis1) 💻
