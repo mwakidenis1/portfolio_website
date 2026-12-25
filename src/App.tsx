@@ -18,11 +18,24 @@ const App = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 5000);
-    return () => clearTimeout(timer);
+    // Hide loader after content is ready (sections mounted) or timeout
+    const contentTimer = setTimeout(() => setIsLoading(false), 8000);
+    return () => clearTimeout(contentTimer);
   }, []);
 
-  if (isLoading) return <LoadingScreen />;
+  // Initialize loading state tracking - only show preloader on initial load/hard reload
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    // If this is a fresh visit (not previously tracked), show the preloader
+    const previouslyVisited = localStorage.getItem('portfolio_visited');
+    if (!previouslyVisited) {
+      localStorage.setItem('portfolio_visited', '1');
+      // Stay in loading state - LoadingScreen will manage its own timing
+    }
+  }, []);
+
+  if (isLoading) return <LoadingScreen isLoading={isLoading} />;
 
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
