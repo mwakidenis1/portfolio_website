@@ -1,10 +1,22 @@
 
-export const blogPosts = [
+export type BlogPostRecord = {
+  id: number;
+  title: string;
+  excerpt: string;
+  content?: string;
+  date: string;
+  category: string;
+  readTime: string;
+  author: string;
+  image: string;
+  tags: string[];
+};
+
+export const blogPosts: BlogPostRecord[] = [
   {
     id: 1,
-    title: "The Evolution of UI/UX Design Trends in 2024",
-    excerpt: "Explore the latest design trends shaping the digital landscape this year, from neumorphism to glassmorphism and beyond. Learn how these trends can be applied to your projects.",
-    content: "Full blog post content goes here...",
+    title: "The Evolution of UI/UX Design Trends",
+    excerpt: "Explore the latest design trends shaping modern interfaces—from neumorphism and glassmorphism to bento grids and tokenized design systems—and learn how to apply them without sacrificing clarity or speed.",
     date: "December 25, 2026",
     category: "Design",
     readTime: "5 min read",
