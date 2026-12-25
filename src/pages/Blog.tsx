@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SectionHeading from '@/components/SectionHeading';
@@ -20,15 +21,25 @@ import { blogPosts } from '@/data/blogData';
 
 const Blog = () => {
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchParams] = useSearchParams();
   const postsPerPage = 4;
+  const category = searchParams.get("category");
+  const tag = searchParams.get("tag");
+  const visiblePosts = blogPosts.filter(post => {
+    const matchesCategory = !category || post.category.toLowerCase().replaceAll(" ", "-") === category;
+    const matchesTag = !tag || post.tags.some(postTag =>
+      postTag.toLowerCase().replaceAll(" ", "-").replaceAll("/", "-") === tag
+    );
+    return matchesCategory && matchesTag;
+  });
   
   // Get current posts
   const indexOfLastPost = currentPage * postsPerPage;
   const indexOfFirstPost = indexOfLastPost - postsPerPage;
-  const currentPosts = blogPosts.slice(indexOfFirstPost, indexOfLastPost);
+  const currentPosts = visiblePosts.slice(indexOfFirstPost, indexOfLastPost);
   
   // Calculate total pages
-  const totalPages = Math.ceil(blogPosts.length / postsPerPage);
+  const totalPages = Math.ceil(visiblePosts.length / postsPerPage);
   
   const handlePageChange = (pageNumber: number) => {
     window.scrollTo(0, 0);
@@ -66,7 +77,7 @@ const Blog = () => {
                   direction={index % 2 === 0 ? 'left' : 'right'}
                 >
                   <article className="glass rounded-xl overflow-hidden hover-lift h-full flex flex-col transition-all duration-300 hover:shadow-lg">
-                    <Link to={`/blog/${post.id}`} className="block overflow-hidden">
+                    <Link to={`/blog/${post.slug}`} className="block overflow-hidden">
                       <img 
                         src={post.image} 
                         alt={post.title} 
@@ -75,7 +86,9 @@ const Blog = () => {
                     </Link>
                     <div className="p-6 flex-1 flex flex-col">
                       <div className="flex justify-between items-center mb-2">
-                        <Badge>{post.category}</Badge>
+                        <Link to={`/blog?category=${post.category.toLowerCase().replaceAll(" ", "-")}`}>
+                          <Badge>{post.category}</Badge>
+                        </Link>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Clock size={12} />
                           <span>{post.readTime}</span>
@@ -83,7 +96,7 @@ const Blog = () => {
                       </div>
                       
                       <h3 className="text-xl font-bold mb-3 hover:text-primary transition-colors">
-                        <Link to={`/blog/${post.id}`} className="hover:underline underline-offset-4">
+                        <Link to={`/blog/${post.slug}`} className="hover:underline underline-offset-4">
                           {post.title}
                         </Link>
                       </h3>
@@ -94,12 +107,13 @@ const Blog = () => {
                       
                       <div className="flex flex-wrap gap-2 mb-4">
                         {post.tags.map((tag, idx) => (
-                          <span 
+                          <Link
                             key={idx} 
+                            to={`/blog?tag=${tag.toLowerCase().replaceAll(" ", "-").replaceAll("/", "-")}`}
                             className="px-2 py-1 text-xs rounded-full bg-secondary/50 text-muted-foreground"
                           >
                             #{tag}
-                          </span>
+                          </Link>
                         ))}
                       </div>
                       
@@ -109,7 +123,7 @@ const Blog = () => {
                           <span className="text-sm text-muted-foreground">{post.date}</span>
                         </div>
                         <Button variant="ghost" size="sm" className="hover:text-primary" asChild>
-                          <Link to={`/blog/${post.id}`}>Read More</Link>
+                          <Link to={`/blog/${post.slug}`}>Read More</Link>
                         </Button>
                       </div>
                     </div>
