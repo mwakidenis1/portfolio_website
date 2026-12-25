@@ -1,14 +1,53 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import SectionHeading from '@/components/SectionHeading';
 import ScrollReveal from '@/components/ScrollReveal';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Calendar, Clock, User, Tag } from 'lucide-react';
+import { ChevronLeft, Calendar, Clock, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { blogPosts, type BlogPostRecord } from '@/data/blogData';
+
+const ArticleHeading = ({ emoji, children }: { emoji: string; children: ReactNode }) => (
+  <h2 className="mt-10 mb-4 flex items-start gap-3 text-2xl font-bold text-foreground">
+    <span className="mt-0.5 text-xl" aria-hidden="true">{emoji}</span>
+    <span>{children}</span>
+  </h2>
+);
+
+const ArticleCallout = ({ children }: { children: ReactNode }) => (
+  <blockquote className="my-8 rounded-xl border border-primary/20 bg-secondary/40 px-5 py-4 text-foreground shadow-sm">
+    {children}
+  </blockquote>
+);
+
+const ArticlePointGrid = ({ points }: { points: { title: string; text: string }[] }) => (
+  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    {points.map((point) => (
+      <div key={point.title} className="rounded-xl border border-border/70 bg-card p-5">
+        <h3 className="mb-2 text-base font-semibold text-foreground">{point.title}</h3>
+        <p className="m-0 text-base leading-7 text-muted-foreground">{point.text}</p>
+      </div>
+    ))}
+  </div>
+);
+
+const ArticleSteps = ({ steps }: { steps: { title: string; text: string }[] }) => (
+  <ol className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
+    {steps.map((step, index) => (
+      <li key={step.title} className="flex gap-4 rounded-xl border border-border/70 bg-card p-5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+          {index + 1}
+        </span>
+        <div>
+          <h3 className="mb-1 text-base font-semibold text-foreground">{step.title}</h3>
+          <p className="m-0 text-base leading-7 text-muted-foreground">{step.text}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+);
 
 const BlogPost = () => {
   const { id } = useParams();
@@ -113,94 +152,99 @@ const BlogPost = () => {
           </ScrollReveal>
           
           <ScrollReveal>
-            <div className="prose prose-lg dark:prose-invert max-w-none">
+            <div className="prose prose-lg dark:prose-invert mx-auto max-w-3xl">
               {post.id === 1 ? (
                 <>
                   <p className="lead">{post.excerpt}</p>
-                  <p>Browse visual explorations on the <a href="https://dribbble.com/tags/glassmorphism" target="_blank" rel="noopener noreferrer">Dribbble Glassmorphism Tag</a> for real-world examples of translucent surfaces and layered cards.</p>
-                  <h2>Why This Topic Matters</h2>
-                  <p>User interfaces shape how quickly people orient themselves, trust a product, and complete tasks without friction. Teams constantly balance visual identity against product speed: interfaces need enough character to stand out in crowded markets while staying predictable enough to ship across web and mobile without layout bloat.</p>
-                  <p>When visual styling stays tied to function—such as separating floating controls from scrolling content—design improves scannability and lowers cognitive load. When styling is applied purely for decoration, contrast drops, rendering slows down, and design systems become harder to maintain.</p>
-                  <blockquote><strong>Key Takeaway:</strong> Treat visual styles like glassmorphism and neumorphism as tools for visual hierarchy and surface separation, not defaults for every control.</blockquote>
-                  <h2>Key Points to Consider</h2>
-                  <ul>
-                    <li><strong>Glassmorphism for layered focus:</strong> Translucent panels with background blur and crisp hairline borders help floating toolbars, drawers, and modals sit clearly above rich media without hiding underlying context.</li>
-                    <li><strong>Neumorphism with strict contrast discipline:</strong> Soft extruded or inset surfaces work best on restrained, low-density controls—never on full forms, dense tables, or primary action buttons where low edge contrast slows scanning.</li>
-                    <li><strong>Bento-grid modularity:</strong> Card-based layouts with clear spans organize mixed metrics, feature previews, and status blocks so users can scan complex dashboards at a glance.</li>
-                    <li><strong>Design tokens and component parity:</strong> Naming surface blur, elevation shadows, and spacing as shared tokens keeps Figma components aligned with CSS variables and frontend code.</li>
-                  </ul>
-                  <div className="my-8 overflow-x-auto">
-                    <table>
-                      <thead><tr><th>Style / Pattern</th><th>Best Use Case</th><th>Main Risk to Watch</th></tr></thead>
-                      <tbody>
-                        <tr><td><strong>Glassmorphism</strong></td><td>Floating overlays, navigation bars, media cards</td><td>Low text contrast over busy or bright backgrounds</td></tr>
-                        <tr><td><strong>Neumorphism</strong></td><td>Tactile toggles, dials, small status widgets</td><td>Unclear interactive boundaries and weak focus states</td></tr>
-                        <tr><td><strong>Bento Grids</strong></td><td>Feature overviews, dashboards, portfolio hubs</td><td>Uneven card heights or clutter on narrow screens</td></tr>
-                        <tr><td><strong>Tokenized Minimalism</strong></td><td>Core workflows, forms, high-density apps</td><td>Looking generic if hierarchy and type scale are flat</td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <h2>Practical Applications</h2>
-                  <p>Apply these patterns intentionally during component audits and new feature builds:</p>
-                  <ol>
-                    <li><strong>Audit contrast first:</strong> Pair translucent or soft-shaded surfaces with high-contrast text containers and verify legibility across light and dark themes before approving a mockup.</li>
-                    <li><strong>Constrain elevation levels:</strong> Limit surface depth steps to two or three clear tiers—base canvas, elevated card, and floating overlay—so users immediately read what is interactive.</li>
-                    <li><strong>Standardize tokens in code:</strong> Map visual properties like blur radius, border alpha, and shadow offset directly to design tokens so developers do not hardcode one-off styles.</li>
-                    <li><strong>Test across screen sizes:</strong> Verify how multi-column bento cards stack on mobile viewports so reading order stays logical and touch targets remain easy to reach.</li>
-                  </ol>
-                  <h2>Conclusion</h2>
-                  <p>The strongest UI/UX trends reward restraint over ornament. Whether a product uses glassmorphism to frame overlays, bento grids to group information, or clean minimal surfaces for daily tasks, lasting value comes from clear hierarchy, accessible contrast, and maintainable code.</p>
+                  <p>
+                    Browse visual explorations on the{" "}
+                    <a href="https://dribbble.com/tags/glassmorphism" target="_blank" rel="noopener noreferrer">
+                      Dribbble Glassmorphism Tag
+                    </a>{" "}
+                    for real-world examples of translucent surfaces and layered cards.
+                  </p>
+                  <ArticleHeading emoji="🧭">Why This Topic Matters</ArticleHeading>
+                  <p>Good interfaces help people orient, trust, and finish tasks without friction. Visual identity matters, but a strong product still needs predictable layouts, fast rendering, and clear interactions.</p>
+                  <p>Connect each effect to a purpose. Glass surfaces can separate floating controls from scrolling content; they should not be used as decoration that weakens contrast or adds unnecessary rendering cost.</p>
+                  <ArticleCallout><strong>Key takeaway:</strong> Use visual styles to improve hierarchy and surface separation, not as defaults for every control.</ArticleCallout>
+                  <ArticleHeading emoji="🧩">Key Points to Consider</ArticleHeading>
+                  <ArticlePointGrid points={[
+                    { title: "Glassmorphism", text: "Use translucent panels for floating toolbars, drawers, and overlays. Pair blur with crisp borders and high-contrast text." },
+                    { title: "Neumorphism", text: "Use soft surfaces sparingly for tactile controls. Keep interaction boundaries visible with accessible contrast and focus states." },
+                    { title: "Bento grids", text: "Group mixed metrics and feature previews with clear spans, consistent gaps, and a predictable mobile reading order." },
+                    { title: "Design tokens", text: "Name blur, elevation, spacing, and color values once so Figma and CSS stay aligned across themes." }
+                  ]} />
+                  <ArticleHeading emoji="📊">Pattern Comparison</ArticleHeading>
+                  <ArticlePointGrid points={[
+                    { title: "Glassmorphism", text: "Best for floating overlays and media cards. Watch for low contrast over busy backgrounds." },
+                    { title: "Neumorphism", text: "Best for small tactile controls. Watch for unclear boundaries and weak focus states." },
+                    { title: "Bento grids", text: "Best for dashboards and portfolio hubs. Watch for uneven heights and clutter on mobile." },
+                    { title: "Tokenized minimalism", text: "Best for dense workflows and forms. Watch for flat hierarchy and generic styling." }
+                  ]} />
+                  <ArticleHeading emoji="🎯">Practical Applications</ArticleHeading>
+                  <ArticleSteps steps={[
+                    { title: "Audit contrast", text: "Verify translucent and soft surfaces in both light and dark themes before approval." },
+                    { title: "Constrain elevation", text: "Use clear tiers for the canvas, cards, and floating controls." },
+                    { title: "Standardize tokens", text: "Map blur, border, shadow, and spacing values to shared design tokens." },
+                    { title: "Test small screens", text: "Check stacking order, card heights, line length, and touch targets." }
+                  ]} />
+                  <ArticleHeading emoji="✨">Conclusion</ArticleHeading>
+                  <p>The strongest trends reward restraint over ornament. Clear hierarchy, accessible contrast, and maintainable code matter more than applying every visible style at once.</p>
                 </>
               ) : post.id === 2 ? (
                 <>
                   <p className="lead">{post.excerpt}</p>
-                  <h2>Why This Topic Matters</h2>
-                  <p>Users expect web applications to feel instant. Even a half-second delay in rendering or responding to a click can make an otherwise well-designed interface feel sluggish and frustrating. React is fast out of the box, but as an application grows—more components, deeper state trees, heavier third-party libraries—unnecessary re-renders and bloated JavaScript bundles start to creep in.</p>
-                  <p>Optimizing performance isn't just about chasing benchmark scores. It directly affects user retention, mobile battery life, and accessibility for people on older devices or slower networks. When you build with performance in mind, your app stays responsive as features scale rather than turning into a bottleneck you have to rewrite later.</p>
-                  <blockquote>Great React performance starts with doing less work: ship only the JavaScript the user needs right now, and only re-render components when the data they actually display has changed.</blockquote>
-                  <h2>Key Points to Consider</h2>
-                  <p>Before reaching for advanced hooks or micro-optimizations, always measure first using React DevTools Profiler to find the real bottlenecks. Once you know where time is being spent, focus on the highest-impact fixes:</p>
-                  <ul>
-                    <li><strong>Keep state as local as possible</strong> — Lifting state too high forces entire sections of the component tree to re-render on every keystroke or toggle. Push state down to the smallest component that needs it.</li>
-                    <li><strong>Use code splitting and lazy loading</strong> — Wrap routes and heavy components (like charts, modals, or rich-text editors) in <code>React.lazy</code> and <code>Suspense</code> so users don't download code they haven't navigated to yet.</li>
-                    <li><strong>Memoize strategically</strong> — Apply <code>React.memo</code>, <code>useMemo</code>, and <code>useCallback</code> to prevent expensive recalculations and unnecessary child re-renders, rather than wrapping every single function blindly.</li>
-                    <li><strong>Virtualize long lists</strong> — If you're rendering hundreds or thousands of rows, use windowing libraries so only the items currently visible in the viewport exist in the DOM.</li>
-                  </ul>
-                  <h2>Practical Applications</h2>
-                  <p>In day-to-day frontend work, small architectural habits pay off fast. Imagine a dashboard with a live search bar, a heavy analytics chart, and a sidebar navigation menu. If the search input state lives at the top of the page, typing a single letter re-renders the entire chart and sidebar every time. Moving that search state into its own isolated component immediately eliminates the lag without adding a single optimization hook.</p>
-                  <p>Similarly, deferring image loading with <code>loading="lazy"</code>, debouncing API search requests, and auditing your bundle size to replace heavy dependencies with lighter alternatives will cut initial load times dramatically.</p>
-                  <h2>Conclusion</h2>
-                  <p>Building performant React applications is less about memorizing clever tricks and more about understanding how React renders and how the browser executes your bundle. Start with clean component boundaries, split your code by route, measure before you optimize, and let real user experience guide your decisions. When you combine thoughtful architecture with targeted tuning, your React apps stay fast, clean, and enjoyable to use at any scale.</p>
+                  <ArticleHeading emoji="⚡">Why This Topic Matters</ArticleHeading>
+                  <p>Users expect applications to feel instant. Delays in rendering or interaction make a well-designed interface feel slow. React is fast out of the box, but more components, deeper state, and heavier dependencies can increase unnecessary work.</p>
+                  <ArticleCallout>Good React performance starts with doing less work: ship only the JavaScript needed now, and re-render only the components whose displayed data changed.</ArticleCallout>
+                  <ArticleHeading emoji="🧩">Key Points to Consider</ArticleHeading>
+                  <ArticlePointGrid points={[
+                    { title: "Keep state local", text: "Place state in the smallest component that needs it so unrelated sections do not re-render." },
+                    { title: "Split code", text: "Lazy-load routes and heavy components so users avoid downloading features they have not opened." },
+                    { title: "Memoize strategically", text: "Use memo and callback tools for real bottlenecks, not for every function or component." },
+                    { title: "Virtualize long lists", text: "Render only visible rows or cards when lists contain hundreds or thousands of items." }
+                  ]} />
+                  <ArticleHeading emoji="🎯">Practical Applications</ArticleHeading>
+                  <ArticleSteps steps={[
+                    { title: "Measure first", text: "Use React DevTools Profiler to find real render and interaction bottlenecks." },
+                    { title: "Isolate input state", text: "Keep search state near the input instead of lifting it through the full dashboard." },
+                    { title: "Defer media", text: "Use native lazy loading for images and defer nonessential browser work." },
+                    { title: "Audit dependencies", text: "Replace heavy packages and debounce expensive network requests where appropriate." }
+                  ]} />
+                  <ArticleHeading emoji="✨">Conclusion</ArticleHeading>
+                  <p>Fast React applications come from clear component boundaries, route-based code splitting, and evidence-led optimization. Measure, tune the largest bottleneck, and keep the architecture easy to maintain.</p>
                 </>
               ) : post.id === 3 ? (
                 <>
                   <p className="lead">{post.excerpt}</p>
-                  <h2>Why This Topic Matters</h2>
-                  <p>As products grow from a quick prototype into a full suite of features, visual and behavioral inconsistencies sneak in fast. One page uses a slightly different shade of blue, another has a button with sharper corners, and modals behave one way on desktop and another on mobile. Without a shared source of truth, both designers and engineers end up solving the same UI problems over and over again.</p>
-                  <p>A design system fixes this at the root. Instead of treating every new screen as a blank canvas, it establishes a living library of reusable components, design tokens, and clear guidelines. That frees teams to spend less time debating padding or button states and more time solving real user problems.</p>
-                  <blockquote>A good design system isn't a rigid rulebook that kills creativity—it's the foundation that lets teams move faster while keeping the product unmistakably cohesive.</blockquote>
-                  <h2>Key Points to Consider</h2>
-                  <p>You don't need a massive team to benefit from a design system, but building one that actually gets used requires intentional structure:</p>
-                  <ul>
-                    <li><strong>Start with design tokens</strong> — Define core primitives like color palettes, typography scales, spacing units, and border radii once, and reference them across both Figma and your codebase so global updates take minutes instead of days.</li>
-                    <li><strong>Build composable, accessible components</strong> — Focus on reliable building blocks (buttons, inputs, cards, alerts, navigation) with built-in keyboard navigation, focus states, and contrast compliance from the start.</li>
-                    <li><strong>Document the "why," not just the "what"</strong> — A component library without usage guidelines leads to misuse. Include brief notes on when to use a pattern, common pitfalls, and real-world examples.</li>
-                    <li><strong>Treat it as a living product</strong> — Products evolve, and your system should evolve with them. Make it easy for teammates to propose improvements, deprecate outdated patterns, and version changes cleanly.</li>
-                  </ul>
-                  <h2>Practical Applications</h2>
-                  <p>In day-to-day product development, a solid design system cuts handoff friction in half. When a designer drops a new checkout flow into Figma using existing tokens and components, an engineer can assemble the UI in a fraction of the time using the exact matching code components—no pixel-pushing back-and-forth required.</p>
-                  <p>It also pays off heavily when scaling across platforms or launching new features under tight deadlines. Whether you are refining a landing page, building a complex dashboard, or updating your brand's dark mode palette, changing a single token propagates cleanly across the entire experience.</p>
-                  <h2>Conclusion</h2>
-                  <p>Building and maintaining a design system is an upfront investment that compounds with every feature you ship. Start small—document your core colors, typography, and most-used UI components—and let the system grow alongside your product. When design and engineering speak the same visual language, you ship faster, reduce bugs, and deliver an experience that feels effortless and trustworthy to your users.</p>
+                  <ArticleHeading emoji="🧱">Why This Topic Matters</ArticleHeading>
+                  <p>As products grow, visual and behavioral inconsistencies appear quickly. One screen may use a different shade of blue, another may have inconsistent button corners, and components may behave differently across devices.</p>
+                  <p>A design system establishes a shared library of components, design tokens, and guidelines. Teams spend less time re-solving interface decisions and more time improving real user outcomes.</p>
+                  <ArticleCallout>A good design system is a foundation for faster, more cohesive work, not a rigid rulebook that removes creativity.</ArticleCallout>
+                  <ArticleHeading emoji="🧩">Key Points to Consider</ArticleHeading>
+                  <ArticlePointGrid points={[
+                    { title: "Start with tokens", text: "Define colors, typography, spacing, and radius once, then reference them across Figma and code." },
+                    { title: "Build accessible components", text: "Include keyboard navigation, focus states, and contrast from the start." },
+                    { title: "Document the why", text: "Explain when to use patterns, where misuse is risky, and which examples represent the approved approach." },
+                    { title: "Keep it living", text: "Version changes, deprecate old patterns, and make improvements easy for the whole team." }
+                  ]} />
+                  <ArticleHeading emoji="🎯">Practical Applications</ArticleHeading>
+                  <ArticleSteps steps={[
+                    { title: "Reuse approved components", text: "Reduce handoff friction by matching design components to their production equivalents." },
+                    { title: "Standardize tokens", text: "Propagate brand or dark-mode changes through a few shared values." },
+                    { title: "Use real examples", text: "Document patterns with complete workflows, not isolated screenshots." },
+                    { title: "Review regularly", text: "Include design and engineering in a recurring system maintenance process." }
+                  ]} />
+                  <ArticleHeading emoji="✨">Conclusion</ArticleHeading>
+                  <p>Start small with core colors, typography, and frequently used components. A design system becomes more valuable with every feature it supports, helping teams ship consistently and reduce avoidable UI bugs.</p>
                 </>
               ) : (
                 <>
                   <p className="lead">{post.excerpt}</p>
-                  <p>This is a full blog post content. In a real application, this would be loaded from a CMS or database.</p>
-                  <h2>Why This Topic Matters</h2>
-                  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-                  <h2>Conclusion</h2>
-                  <p>This article will be expanded with publication-ready content before it is released.</p>
+                  <ArticleHeading emoji="📝">Why This Topic Matters</ArticleHeading>
+                  <p>This article is presented in the portfolio structure with a clear overview and publication metadata.</p>
+                  <ArticleHeading emoji="✨">Conclusion</ArticleHeading>
+                  <p>Return to the article index to explore the remaining published portfolio topics.</p>
                 </>
               )}
             </div>
