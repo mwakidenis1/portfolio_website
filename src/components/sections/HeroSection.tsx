@@ -42,8 +42,9 @@ const HeroSection = () => {
 
             <ScrollReveal delay={400} direction="left">
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-                Hi, I'm <span className="text-gradient">Mwaki Denis</span>{" "}
-                <span className="inline-block animate-bounce">👋</span>
+                <span className="text-3xl sm:text-4xl">Hi, I'm </span>
+                <span className="text-gradient text-3xl sm:text-4xl">Mwaki Denis</span>{" "}
+                <span className="inline-block text-3xl sm:text-4xl md:text-5xl lg:text-6xl animate-bounce">👋</span>
               </h1>
             </ScrollReveal>
 
