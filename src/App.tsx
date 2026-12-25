@@ -32,7 +32,9 @@ const App = () => {
           <div className="relative w-full max-w-full overflow-x-clip">
             <style>{`
               #subject,
-              #message {
+              #message,
+              #name,
+              #email {
                 background-color: hsl(var(--background));
                 border-color: hsl(var(--input));
                 color: hsl(var(--foreground));
@@ -40,13 +42,17 @@ const App = () => {
               }
 
               #subject::placeholder,
-              #message::placeholder {
+              #message::placeholder,
+              #name::placeholder,
+              #email::placeholder {
                 color: hsl(var(--muted-foreground));
                 opacity: 1;
               }
 
               #subject:focus-visible,
-              #message:focus-visible {
+              #message:focus-visible,
+              #name:focus-visible,
+              #email:focus-visible {
                 border-color: hsl(var(--ring));
                 outline: 2px solid hsl(var(--ring) / 0.45);
                 outline-offset: 1px;
@@ -54,8 +60,12 @@ const App = () => {
 
               #subject:disabled,
               #message:disabled,
+              #name:disabled,
+              #email:disabled,
               #subject[readonly],
-              #message[readonly] {
+              #message[readonly],
+              #name[readonly],
+              #email[readonly] {
                 background-color: hsl(var(--muted));
                 color: hsl(var(--muted-foreground));
                 cursor: not-allowed;
@@ -63,12 +73,20 @@ const App = () => {
 
               #subject:autofill,
               #message:autofill,
+              #name:autofill,
+              #email:autofill,
               #subject:-webkit-autofill,
               #message:-webkit-autofill,
+              #name:-webkit-autofill,
+              #email:-webkit-autofill,
               #subject:-webkit-autofill:hover,
               #message:-webkit-autofill:hover,
+              #name:-webkit-autofill:hover,
+              #email:-webkit-autofill:hover,
               #subject:-webkit-autofill:focus,
-              #message:-webkit-autofill:focus {
+              #message:-webkit-autofill:focus,
+              #name:-webkit-autofill:focus,
+              #email:-webkit-autofill:focus {
                 -webkit-text-fill-color: hsl(var(--foreground));
                 caret-color: hsl(var(--foreground));
                 box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
