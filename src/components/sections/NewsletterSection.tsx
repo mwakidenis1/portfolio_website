@@ -71,11 +71,10 @@ const NewsletterSection = () => {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Input 
-                            placeholder="Your name" 
-                            {...field} 
-                            className="h-12"
-                          />
+<Input 
+                              placeholder="Your name" 
+                              {...field}
+                            />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -88,12 +87,11 @@ const NewsletterSection = () => {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Input 
-                            placeholder="Your email address" 
-                            type="email" 
-                            {...field} 
-                            className="h-12"
-                          />
+<Input 
+                              placeholder="Your email address" 
+                              type="email" 
+                              {...field} 
+                            />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
