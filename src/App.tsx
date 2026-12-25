@@ -30,6 +30,50 @@ const App = () => {
         <TooltipProvider>
           {/* Outer wrapper preventing overflow */}
           <div className="relative w-full max-w-full overflow-x-clip">
+            <style>{`
+              #subject,
+              #message {
+                background-color: hsl(var(--background));
+                border-color: hsl(var(--input));
+                color: hsl(var(--foreground));
+                caret-color: hsl(var(--foreground));
+              }
+
+              #subject::placeholder,
+              #message::placeholder {
+                color: hsl(var(--muted-foreground));
+                opacity: 1;
+              }
+
+              #subject:focus-visible,
+              #message:focus-visible {
+                border-color: hsl(var(--ring));
+                outline: 2px solid hsl(var(--ring) / 0.45);
+                outline-offset: 1px;
+              }
+
+              #subject:disabled,
+              #message:disabled,
+              #subject[readonly],
+              #message[readonly] {
+                background-color: hsl(var(--muted));
+                color: hsl(var(--muted-foreground));
+                cursor: not-allowed;
+              }
+
+              #subject:autofill,
+              #message:autofill,
+              #subject:-webkit-autofill,
+              #message:-webkit-autofill,
+              #subject:-webkit-autofill:hover,
+              #message:-webkit-autofill:hover,
+              #subject:-webkit-autofill:focus,
+              #message:-webkit-autofill:focus {
+                -webkit-text-fill-color: hsl(var(--foreground));
+                caret-color: hsl(var(--foreground));
+                box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+              }
+            `}</style>
             <Toaster />
             <Sonner />
             <BrowserRouter>
