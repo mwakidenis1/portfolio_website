@@ -94,10 +94,10 @@ const Navbar = () => {
         <Link 
           to="/" 
           className="font-blackletter text-3xl sm:text-4xl leading-none font-bold tracking-wide text-foreground transition-opacity hover:opacity-80"
-          aria-label="Begnitas home"
+          aria-label="Bonjour Monde home"
           onClick={closeMenu}
         >
-          Begnitas
+          Bonjour Monde
         </Link>
         
         {/* Desktop Nav */}
