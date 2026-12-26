@@ -19,13 +19,7 @@ const NEON_COLORS = [
   'hsl(217 100% 65%)',     // Neon Blue
 ];
 
-const getRandomAccentColor = () => {
-  return ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)];
-};
-
-const getRandomNeonColor = () => {
-  return NEON_COLORS[Math.floor(Math.random() * NEON_COLORS.length)];
-};
+const HEADLINE = 'Loading developer portfolio';
 
 const STATUS_WORDS = ['Loading', 'Initializing', 'Setting up', 'Ready'];
 
@@ -39,7 +33,6 @@ const LOADING_MESSAGES = [
 const LOADING_CS_TIPS = [
   { q: "Why is AND so strict?", a: "One false breaks everything." },
   { q: "And how does NOT work?", a: "It just flips the truth." },
-  { q: "But when does OR win?", a: "When any option is true." },
 ];
 
 const STATUS_COLORS = {
@@ -47,12 +40,17 @@ const STATUS_COLORS = {
   dark: 'hsl(180 95% 72%)',
 };
 
+const TYPING_INTERVAL_MS = 40;
+
 export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [tipIndex, setTipIndex] = useState(0);
+  const [typed, setTyped] = useState({ headline: 0, status: 0, message: 0 });
+  const [cardHalf, setCardHalf] = useState<1 | 2>(1);
+  const [cardVisible, setCardVisible] = useState(true);
+  const [cardText, setCardText] = useState({ half: 1, part: 'q', index: 0, length: 0 });
 
   // Detect if this is initial load or hard reload (not a navigation)
   const isInitialLoad = useMemo(() => {
@@ -98,17 +96,19 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
     };
   }, [isLoading, mounted]);
 
-  // Ramp progress toward 92% while loading, then snap to 100% when content is ready
+  // Progress ramps toward 92% while loading, then snaps to 100% when done
   useEffect(() => {
-    if (!mounted || !isLoading) {
-      if (mounted) setProgress(100);
+    if (!mounted) return;
+
+    if (!isLoading) {
+      setProgress(100);
       return;
     }
 
     setProgress((current) => {
       const target = 92;
       if (current >= target) return current;
-      return Math.min(target, current + 1.6 + (100 - current) * 0.008);
+      return Math.min(target, current + 1.2 + (100 - current) * 0.006);
     });
 
     const interval = window.setInterval(() => {
@@ -116,31 +116,124 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
         if (!isLoading) return 100;
         const target = 92;
         if (current >= target) return current;
-        return Math.min(target, current + 1.6 + (100 - current) * 0.008);
+        return Math.min(target, current + 1.2 + (100 - current) * 0.006);
       });
-    }, 500);
+    }, 400);
 
     return () => window.clearInterval(interval);
   }, [isLoading, mounted]);
 
-  // Quick ramp to 100% once loading completes, then fade out
+  // Reduced motion: show full text instantly, no typing timers
+  const reduceMotion = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    []
+  );
+
+  // Headline, status word and message type out character by character
   useEffect(() => {
-    if (!mounted || isLoading) return;
-    setProgress(100);
-  }, [isLoading, mounted]);
+    if (!mounted || !isLoading) return;
 
-  // Cycle the Logic Q&A tips while loading
+    if (reduceMotion) {
+      setTyped({
+        headline: HEADLINE.length,
+        status: STATUS_WORDS[0].length,
+        message: LOADING_MESSAGES[0].length,
+      });
+      return;
+    }
+
+    const headTimer = window.setInterval(() => {
+      setTyped((prev) => ({
+        ...prev,
+        headline: Math.min(HEADLINE.length, prev.headline + 1),
+      }));
+    }, 45);
+
+    const statusWord = STATUS_WORDS[0];
+    const statusTimer = window.setInterval(() => {
+      setTyped((prev) => ({
+        ...prev,
+        status: Math.min(statusWord.length, prev.status + 1),
+      }));
+    }, 70);
+
+    const message = LOADING_MESSAGES[0];
+    const messageTimer = window.setInterval(() => {
+      setTyped((prev) => ({
+        ...prev,
+        message: Math.min(message.length, prev.message + 1),
+      }));
+    }, 30);
+
+    return () => {
+      window.clearInterval(headTimer);
+      window.clearInterval(statusTimer);
+      window.clearInterval(messageTimer);
+    };
+  }, [isLoading, mounted, reduceMotion]);
+
+  // Logic Q&A card is driven by progress: Q1+A1 in 0%-49%, then a clear and Q2+A2 for 50%-100%
   useEffect(() => {
-    if (!isLoading) return;
-    const timer = window.setInterval(() => {
-      setTipIndex((current) => (current + 1) % LOADING_CS_TIPS.length);
-    }, 2200);
-    return () => window.clearInterval(timer);
-  }, [isLoading]);
+    if (!mounted || !isLoading) return;
 
-  if (!mounted || !show) return null;
+    if (reduceMotion) {
+      setCardHalf(2);
+      setCardVisible(true);
+      setCardText({ half: 2, part: 'q', index: 0, length: LOADING_CS_TIPS[1].q.length });
+      return;
+    }
 
-  const visibleTip = LOADING_CS_TIPS[tipIndex % LOADING_CS_TIPS.length];
+    setCardHalf(progress >= 50 ? 2 : 1);
+    setCardVisible(true);
+    setCardText((prev) => {
+      const half = progress >= 50 ? 2 : 1;
+      if (prev.half === half) return prev;
+      return { half, part: 'q', index: 0, length: 0 };
+    });
+  }, [isLoading, mounted, reduceMotion, progress]);
+
+  // Advance the visible Q&A character by character inside the active half
+  useEffect(() => {
+    if (!mounted || !isLoading) return;
+    if (reduceMotion) return;
+
+    const stepTimer = window.setInterval(() => {
+      setCardText((prev) => {
+        const half = cardHalf;
+        const tip = LOADING_CS_TIPS[half - 1];
+
+        if (prev.half !== half) {
+          return { half, part: 'q', index: 0, length: 1 };
+        }
+        if (prev.part === 'q') {
+          if (prev.index < tip.q.length) {
+            return { half, part: 'q', index: prev.index + 1, length: prev.index + 1 };
+          }
+          return { half, part: 'a', index: 1, length: 1 };
+        }
+        if (prev.index < tip.a.length) {
+          return { half, part: 'a', index: prev.index + 1, length: prev.index + 1 };
+        }
+        return prev;
+      });
+    }, TYPING_INTERVAL_MS);
+
+    return () => window.clearInterval(stepTimer);
+  }, [isLoading, mounted, reduceMotion, cardHalf]);
+
+  const headlineText = HEADLINE.slice(0, reduceMotion ? HEADLINE.length : typed.headline);
+  const statusWord = STATUS_WORDS[0];
+  const statusText = statusWord.slice(0, reduceMotion ? statusWord.length : typed.status);
+  const message = LOADING_MESSAGES[0];
+  const messageText = message.slice(0, reduceMotion ? message.length : typed.message);
+
+  const activeTip = LOADING_CS_TIPS[cardHalf - 1];
+  const activeText = cardText.part === 'q' ? activeTip.q : activeTip.a;
+  const typedLength = Math.min(cardText.length, activeText.length);
+  const typedCardText = activeText.slice(0, typedLength);
+  const cardDone = typedLength >= activeText.length;
 
   return (
     <AnimatePresence mode="wait">
@@ -151,33 +244,32 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
         transition={{ duration: 1.5 }}
         className="fixed inset-0 z-[9999] bg-black overflow-hidden pointer-events-none"
       >
-        {/* Dark backdrop with subtle gradient */}
+        {/* Pure black backdrop with a faint inner glow */}
+        <div className="fixed inset-0 bg-black" aria-hidden="true" />
         <motion.div
-          className="fixed inset-0"
-          animate={{ opacity: [1, 0.95] }}
-          transition={{ duration: 0.3 }}
+          className="fixed inset-0 z-10"
+          animate={{ opacity: [1, 0.9] }}
+          transition={{ duration: 0.4 }}
+          aria-hidden="true"
         >
-          <motion.div
-            className="fixed inset-0 bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950"
-          />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.12),transparent_60%)]" />
         </motion.div>
 
-        {/* Moving colorful widgets - drift and rotate */}
+        {/* Neon accents stay in the background, away from the center text */}
         {mounted &&
-          Array.from({ length: 20 }, (_, i) => ({
+          Array.from({ length: 24 }, (_, i) => ({
             id: i,
-            type: Math.random() > 0.5 ? 'circle' : 'blob',
             x: Math.random() * dimensions.width,
             y: Math.random() * dimensions.height,
-            size: Math.random() * 50 + 20,
+            size: Math.random() * 46 + 14,
             color: getRandomAccentColor(),
             duration: Math.random() * 12 + 8,
             delay: Math.random() * 6,
-            rotateSpeed: (Math.random() - 0.5) * 25,
+            rotateSpeed: (Math.random() - 0.5) * 20,
           })).map((w) => (
             <motion.div
               key={`widget-${w.id}`}
-              className="absolute rounded-full opacity-70"
+              className="absolute rounded-full opacity-60 pointer-events-none"
               style={{
                 width: w.size,
                 height: w.size,
@@ -187,7 +279,7 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
               }}
               initial={{ opacity: 0, x: (Math.random() - 0.5) * 300, rotate: 0 }}
               animate={{
-                opacity: 0.8,
+                opacity: 0.75,
                 x: (Math.random() - 0.5) * 150,
                 rotate: w.rotateSpeed,
               }}
@@ -201,90 +293,7 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
             />
           ))}
 
-        {/* Staggering rotating accents with icons */}
-        {mounted &&
-          Array.from({ length: 15 }, (_, i) => ({
-            id: i,
-            x: Math.random() * dimensions.width,
-            y: Math.random() * dimensions.height,
-            size: Math.random() * 35 + 15,
-            color: getRandomAccentColor(),
-            duration: Math.random() * 10 + 6,
-            delay: i * 0.15,
-            icon: Math.random() > 0.7 ? ['💻', '⚙️', '🧠', '🚀', '📦', '🌐', '⚡', '🎯'][Math.floor(Math.random() * 8)] : undefined,
-          })).map((a) => (
-            <motion.div
-              key={`accent-${a.id}`}
-              className="absolute rounded-full opacity-60 flex items-center justify-center text-xs select-none"
-              style={{
-                width: a.size,
-                height: a.size,
-                background: a.color,
-                left: a.x - a.size / 2,
-                top: a.y - a.size / 2,
-              }}
-              initial={{ opacity: 0, y: a.size, rotate: 0, scale: 0 }}
-              animate={{
-                opacity: 0.6,
-                y: 0,
-                rotate: 360,
-                scale: 1,
-              }}
-              transition={{
-                type: 'spring',
-                duration: a.duration,
-                delay: a.delay,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-            >
-              {a.icon && <span aria-hidden="true">{a.icon}</span>}
-            </motion.div>
-          ))}
-
-        {/* Floating decorative polygons */}
-        {mounted &&
-          Array.from({ length: 8 }, (_, i) => ({
-            id: i,
-            type: 'polygon',
-            x: Math.random() * dimensions.width,
-            y: Math.random() * dimensions.height,
-            points: 5,
-            size: Math.random() * 40 + 25,
-            color: getRandomAccentColor(),
-            duration: Math.random() * 15 + 10,
-            delay: i * 0.5,
-            rotate: Math.random() * 360,
-          })).map((s) => {
-            const size = s.size;
-            const color = s.color;
-            const duration = s.duration;
-            const delay = s.delay;
-            const rotate = s.rotate;
-
-            return (
-              <motion.polygon
-                key={`polygon-${s.id}`}
-                points={`0,${size / 2} ${size / 2},0 ${size},${size / 2} ${size / 2},${size} 0,${size / 2}`}
-                style={{ fill: color, pointerEvents: 'none' }}
-                initial={{ opacity: 0, rotate: 0, x: 40 }}
-                animate={{
-                  opacity: 0.7,
-                  rotate: rotate,
-                  x: 0,
-                }}
-                transition={{
-                  type: 'spring',
-                  duration: duration,
-                  delay: delay,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-              />
-            );
-          })}
-
-        {/* Neon green / orange / blue growing icons */}
+        {/* Neon green / orange / blue growing icons at the edges */}
         {mounted &&
           Array.from({ length: 9 }, (_, i) => ({
             id: i,
@@ -294,19 +303,18 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
           })).map((n) => (
             <motion.div
               key={`neon-${n.id}`}
-              className="absolute w-12 h-12 rounded-xl flex items-center justify-center text-lg select-none"
+              className="absolute w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-base sm:text-lg select-none pointer-events-none"
               style={{
-                background: `${n.color}22`,
-                border: `1px solid ${n.color}cc`,
+                background: `${n.color}1a`,
+                border: `1px solid ${n.color}99`,
                 color: n.color,
-                boxShadow: `0 0 18px ${n.color}66`,
-                left: '50%',
-                top: '50%',
+                boxShadow: `0 0 16px ${n.color}55`,
+                zIndex: 20,
               }}
               initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
               animate={{
-                opacity: [0, 0.95, 0.95, 0],
-                scale: [0.6, 1, 1.12, 0.6],
+                opacity: [0, 0.9, 0.9, 0],
+                scale: [0.6, 1, 1.1, 0.6],
                 rotate: [-20, 20, -20],
               }}
               transition={{
@@ -323,84 +331,96 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
 
         {/* Center loading content - stacked, non-overlapping */}
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center px-5 sm:px-6 pointer-events-auto"
+          className="fixed inset-0 z-30 flex items-center justify-center px-5 sm:px-6 pointer-events-auto"
         >
           <div className="w-full max-w-xs sm:max-w-sm flex flex-col items-center text-center">
-            {/* Main title */}
+            {/* Typed headline */}
             <motion.h2
-              className="text-4xl sm:text-5xl md:text-6xl font-bold text-white leading-none"
-              initial={{ opacity: 0, y: -30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
+              className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white leading-tight"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5 }}
             >
-              Portfolio
+              {headlineText}
+              <span className="animate-loading-blink inline-block align-bottom ms-1">_</span>
             </motion.h2>
 
-            {/* Status word with blinking cursor */}
+            {/* Blinking status word + cursor */}
             <motion.p
-              className="mt-4 text-sm sm:text-base font-semibold whitespace-nowrap"
+              className="mt-3 text-base sm:text-lg font-semibold whitespace-nowrap"
               style={{ color: STATUS_COLORS.dark }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
+              transition={{ duration: 0.5, delay: 0.15 }}
             >
               <span className="animate-loading-blink">
-                {STATUS_WORDS[Math.floor(Math.random() * STATUS_WORDS.length)]}
+                {statusText}
+                <span className="animate-loading-blink ms-1">_</span>
               </span>
-              <span className="animate-loading-blink inline-block ms-1">_</span>
             </motion.p>
 
             {/* Status message */}
             <motion.p
-              className="mt-2 text-sm sm:text-base text-gray-300 font-medium leading-snug break-words"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.6 }}
+              className="mt-2 text-sm sm:text-base text-gray-400 font-medium leading-snug break-words min-h-[2.5rem]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
             >
-              {LOADING_MESSAGES[Math.floor(Math.random() * LOADING_MESSAGES.length)]}
+              {messageText}
+              {!reduceMotion && (
+                <span className="animate-loading-blink inline-block ms-px">_</span>
+              )}
             </motion.p>
 
-            {/* Logic Q&A card - types in tip by tip */}
+            {/* Logic Q&A card: clears once, then only Question 2 */}
             <motion.div
-              className="mt-4 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm"
+              className="mt-4 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-sm"
               initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.8 }}
+              animate={{ opacity: cardVisible ? 1 : 0, y: cardVisible ? 0 : 10 }}
+              transition={{ duration: 0.35 }}
               aria-live="polite"
             >
               <motion.p
-                key={`q-${tipIndex}`}
-                className="text-sm sm:text-base font-semibold leading-snug text-white"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-              >
-                {visibleTip.q}
-              </motion.p>
-              <motion.p
-                key={`a-${tipIndex}`}
-                className="mt-1 text-xs sm:text-sm font-normal leading-relaxed text-gray-300"
+                key={`${cardHalf}-q-${cardText.length}`}
+                className="text-lg sm:text-xl font-semibold leading-snug text-white"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.35, delay: 0.1 }}
+                transition={{ duration: 0.2 }}
               >
-                {visibleTip.a}
+                {typedCardText}
+                {!cardDone && !reduceMotion && (
+                  <span className="animate-loading-blink">_</span>
+                )}
               </motion.p>
+              {cardText.part === 'a' && (
+                <motion.p
+                  key={`${cardHalf}-a-${cardText.length}`}
+                  className="mt-1 text-base sm:text-lg font-normal leading-relaxed text-gray-300"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {typedCardText}
+                  {!cardDone && !reduceMotion && (
+                    <span className="animate-loading-blink">_</span>
+                  )}
+                </motion.p>
+              )}
             </motion.div>
 
-            {/* Progress indicator */}
+            {/* Percentage counter and shimmer bar */}
             <motion.div
               className="mt-4 w-full"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.9 }}
+              transition={{ duration: 0.5, delay: 0.45 }}
             >
-              <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-mono font-semibold text-gray-200">
+              <div className="flex items-center justify-center text-lg sm:text-xl font-mono font-bold text-white">
                 <span className="relative flex h-2 w-2" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                 </span>
-                <span>{progress}%</span>
+                <span className="ms-2">{progress}%</span>
               </div>
               <div
                 className="mt-2 h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/10"
@@ -412,7 +432,10 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
               >
                 <div
                   className="h-full loading-progress-bar rounded-full"
-                  style={{ width: `${progress}%`, transition: 'width 500ms ease-out' }}
+                  style={{
+                    width: `${progress}%`,
+                    transition: 'width 400ms linear',
+                  }}
                 />
               </div>
             </motion.div>
