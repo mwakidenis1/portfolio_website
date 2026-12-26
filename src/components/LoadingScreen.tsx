@@ -36,11 +36,11 @@ const LOADING_MESSAGES = [
   "Preparing responsive layout...",
 ];
 
-const RING_COLORS = {
-  ring1: 'hsl(217 91% 60%)', // Electric Blue
-  ring2: 'hsl(180 95% 58%)', // Cyan
-  ring3: 'hsl(285 95% 72%)', // Vibrant Purple
-};
+const LOADING_CS_TIPS = [
+  { q: "Why is AND so strict?", a: "One false breaks everything." },
+  { q: "And how does NOT work?", a: "It just flips the truth." },
+  { q: "But when does OR win?", a: "When any option is true." },
+];
 
 const STATUS_COLORS = {
   light: 'hsl(217 78% 45%)',
@@ -51,7 +51,8 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
-  const [elapsed, setElapsed] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [tipIndex, setTipIndex] = useState(0);
 
   // Detect if this is initial load or hard reload (not a navigation)
   const isInitialLoad = useMemo(() => {
@@ -87,26 +88,59 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
     window.addEventListener('resize', handleResize);
     handleResize();
 
-    // Live elapsed clock while loading
-    const startedAt = performance.now();
-    const clockTimer = window.setInterval(() => {
-      setElapsed(Math.floor((performance.now() - startedAt) / 1000));
-    }, 1000);
-
     // When isLoading changes to false (App.tsx content ready), hide the loader
     if (!isLoading) {
       setShow(false);
     }
 
     return () => {
-      window.clearInterval(clockTimer);
       window.removeEventListener('resize', handleResize);
     };
   }, [isLoading, mounted]);
 
+  // Ramp progress toward 92% while loading, then snap to 100% when content is ready
+  useEffect(() => {
+    if (!mounted || !isLoading) {
+      if (mounted) setProgress(100);
+      return;
+    }
+
+    setProgress((current) => {
+      const target = 92;
+      if (current >= target) return current;
+      return Math.min(target, current + 1.6 + (100 - current) * 0.008);
+    });
+
+    const interval = window.setInterval(() => {
+      setProgress((current) => {
+        if (!isLoading) return 100;
+        const target = 92;
+        if (current >= target) return current;
+        return Math.min(target, current + 1.6 + (100 - current) * 0.008);
+      });
+    }, 500);
+
+    return () => window.clearInterval(interval);
+  }, [isLoading, mounted]);
+
+  // Quick ramp to 100% once loading completes, then fade out
+  useEffect(() => {
+    if (!mounted || isLoading) return;
+    setProgress(100);
+  }, [isLoading, mounted]);
+
+  // Cycle the Logic Q&A tips while loading
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = window.setInterval(() => {
+      setTipIndex((current) => (current + 1) % LOADING_CS_TIPS.length);
+    }, 2200);
+    return () => window.clearInterval(timer);
+  }, [isLoading]);
+
   if (!mounted || !show) return null;
 
-  const clockText = `00:${String(elapsed).padStart(2, '0')}`;
+  const visibleTip = LOADING_CS_TIPS[tipIndex % LOADING_CS_TIPS.length];
 
   return (
     <AnimatePresence mode="wait">
@@ -125,67 +159,6 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
         >
           <motion.div
             className="fixed inset-0 bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950"
-          />
-        </motion.div>
-
-        {/* Three theme-matching rings (focal orbit) - vibrant in light and dark */}
-        <motion.div
-          className="fixed inset-0 flex items-center justify-center pointer-events-none"
-          style={{ pointerEvents: 'none' }}
-        >
-          {/* Ring 1 - Electric Blue */}
-          <motion.div
-            className="absolute w-80 h-80 rounded-full border-2"
-            style={{
-              borderColor: RING_COLORS.ring1,
-              boxShadow: `0 0 18px ${RING_COLORS.ring1}66, 0 0 60px ${RING_COLORS.ring1}33`,
-            }}
-            animate={{ rotate: [0, 360] }}
-            transition={{
-              duration: 40,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-          />
-
-          {/* Ring 2 - Cyan */}
-          <motion.div
-            className="absolute w-64 h-64 rounded-full border-2"
-            style={{
-              borderColor: RING_COLORS.ring2,
-              boxShadow: `0 0 18px ${RING_COLORS.ring2}66, 0 0 60px ${RING_COLORS.ring2}33`,
-            }}
-            animate={{ rotate: [0, -360] }}
-            transition={{
-              duration: 30,
-              repeat: Infinity,
-              ease: 'linear',
-              delay: 5,
-            }}
-          />
-
-          {/* Ring 3 - Vibrant Purple */}
-          <motion.div
-            className="absolute w-48 h-48 rounded-full border-2"
-            style={{
-              borderColor: RING_COLORS.ring3,
-              boxShadow: `0 0 18px ${RING_COLORS.ring3}77, 0 0 60px ${RING_COLORS.ring3}44`,
-            }}
-            animate={{ rotate: [0, 360] }}
-            transition={{
-              duration: 25,
-              repeat: Infinity,
-              ease: 'linear',
-              delay: 10,
-            }}
-          />
-
-          {/* Pulsing aura so rings read clearly in both light and dark */}
-          <motion.div
-            className="absolute w-80 h-80 rounded-full pointer-events-none"
-            style={{ background: 'radial-gradient(circle, transparent 58%, hsl(217 91% 60% / 0.25) 100%)' }}
-            animate={{ scale: [1, 1.04, 1], opacity: [0.85, 0.45, 0.85] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
           />
         </motion.div>
 
@@ -269,26 +242,6 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
             </motion.div>
           ))}
 
-        {/* Rotating focal point */}
-        <motion.div
-          className="fixed inset-0 flex items-center justify-center pointer-events-none"
-          style={{ pointerEvents: 'none' }}
-        >
-          <motion.div
-            className="w-36 h-36 rounded-full border-4"
-            style={{
-              borderColor: 'hsl(190 100% 62% / 0.75)',
-              boxShadow: '0 0 22px hsl(190 100% 62% / 0.55), 0 0 70px hsl(217 91% 60% / 0.35)',
-            }}
-            animate={{ rotate: [0, 360] }}
-            transition={{
-              duration: 18,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-          />
-        </motion.div>
-
         {/* Floating decorative polygons */}
         {mounted &&
           Array.from({ length: 8 }, (_, i) => ({
@@ -336,7 +289,7 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
           Array.from({ length: 9 }, (_, i) => ({
             id: i,
             icon: ['🟢', '🟠', '🔵', '💚', '🧡', '💙', '⚡', '🌿', '🛠️'][i % 9],
-            color: NEON_COLORS[i % NEON_COLORS.length],
+            color: getRandomNeonColor(),
             delay: i * 0.25,
           })).map((n) => (
             <motion.div
@@ -375,7 +328,7 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
           <div className="w-full max-w-xs sm:max-w-sm flex flex-col items-center text-center">
             {/* Main title */}
             <motion.h2
-              className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-wider text-white leading-none"
+              className="text-4xl sm:text-5xl md:text-6xl font-bold text-white leading-none"
               initial={{ opacity: 0, y: -30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
@@ -407,36 +360,62 @@ export default function LoadingScreen({ isLoading }: { isLoading: boolean }) {
               {LOADING_MESSAGES[Math.floor(Math.random() * LOADING_MESSAGES.length)]}
             </motion.p>
 
-            {/* Live clock */}
+            {/* Logic Q&A card - types in tip by tip */}
             <motion.div
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-mono tracking-wide text-gray-200"
+              className="mt-4 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.8 }}
+              aria-live="polite"
             >
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              <span>Loading</span>
-              <span className="text-white/70">•</span>
-              <span>{clockText}</span>
+              <motion.p
+                key={`q-${tipIndex}`}
+                className="text-sm sm:text-base font-semibold leading-snug text-white"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35 }}
+              >
+                {visibleTip.q}
+              </motion.p>
+              <motion.p
+                key={`a-${tipIndex}`}
+                className="mt-1 text-xs sm:text-sm font-normal leading-relaxed text-gray-300"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.35, delay: 0.1 }}
+              >
+                {visibleTip.a}
+              </motion.p>
             </motion.div>
 
-            {/* Progress bar */}
-            <div
-              className="mt-3 h-1 w-40 sm:w-48 overflow-hidden rounded-full bg-white/10"
-              role="progressbar"
-              aria-label="Loading progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.min(100, 20 + elapsed * 4)}
+            {/* Progress indicator */}
+            <motion.div
+              className="mt-4 w-full"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.9 }}
             >
+              <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-mono font-semibold text-gray-200">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                <span>{progress}%</span>
+              </div>
               <div
-                className="h-full w-1/2 loading-progress-bar rounded-full"
-                style={{ transformOrigin: 'left center' }}
-              />
-            </div>
+                className="mt-2 h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-label="Loading progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress)}
+              >
+                <div
+                  className="h-full loading-progress-bar rounded-full"
+                  style={{ width: `${progress}%`, transition: 'width 500ms ease-out' }}
+                />
+              </div>
+            </motion.div>
           </div>
         </motion.div>
       </motion.div>

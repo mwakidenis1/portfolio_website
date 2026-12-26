@@ -273,51 +273,6 @@
     }
   }
 
-  @keyframes loading-pulse-ring {
-    0% {
-      opacity: 0.9;
-      transform: scale(1);
-    }
-    70% {
-      opacity: 0.35;
-      transform: scale(1.06);
-    }
-    100% {
-      opacity: 0.9;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes loading-neon-grow {
-    0% {
-      transform: scale(0.92);
-      filter: brightness(0.85);
-    }
-    50% {
-      transform: scale(1.06);
-      filter: brightness(1.35);
-    }
-    100% {
-      transform: scale(0.92);
-      filter: brightness(0.85);
-    }
-  }
-
-  @keyframes loading-rotate-ring {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @keyframes loading-spin-slow {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
   @keyframes loading-shimmer {
     0% {
       background-position: 200% 0;
@@ -329,22 +284,6 @@
 
   .animate-loading-blink {
     animation: loading-blink 1.1s ease-in-out infinite;
-  }
-
-  .animate-loading-pulse-ring {
-    animation: loading-pulse-ring 2.4s ease-in-out infinite;
-  }
-
-  .animate-loading-neon-grow {
-    animation: loading-neon-grow 2.2s ease-in-out infinite;
-  }
-
-  .animate-loading-rotate-ring {
-    animation: loading-rotate-ring 6s linear infinite;
-  }
-
-  .animate-loading-spin-slow {
-    animation: loading-spin-slow 18s linear infinite;
   }
 
   .loading-progress-bar {
@@ -361,18 +300,9 @@
     animation: loading-shimmer 2.4s linear infinite;
   }
 
-  .loading-tick {
-    animation: loading-rotate-ring 1.6s linear infinite;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .animate-loading-blink,
-    .animate-loading-pulse-ring,
-    .animate-loading-neon-grow,
-    .animate-loading-rotate-ring,
-    .animate-loading-spin-slow,
-    .loading-progress-bar,
-    .loading-tick {
+    .loading-progress-bar {
       animation: none;
     }
     .animate-loading-blink {
