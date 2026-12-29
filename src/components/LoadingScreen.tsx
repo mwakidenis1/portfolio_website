@@ -1,3 +1,11 @@
+To ensure each status (`Loading`, `Initializing`, `Setting up`, `Ready`) is displayed **once with zero repetition**, tie status progression directly to the `progress` percentage instead of a wrapping modulo `setInterval`:
+
+* `0–29%` → `Loading`
+* `30–64%` → `Initializing`
+* `65–99%` → `Setting up`
+* `100%` → `Ready`
+
+```tsx
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,7 +27,7 @@ const NEON_COLORS = [
   'hsl(217 100% 65%)',  // Neon Blue
 ];
 
-const STATUS_WORDS = ['Loading', 'Initializing', 'Setting up', 'Ready'];
+const STATUS_WORDS = ['Loading', 'Initializing', 'Setting up', 'Ready'] as const;
 
 const LOADING_MESSAGES = [
   'Initializing developer portfolio...',
@@ -118,6 +126,13 @@ const DEFAULT_OPTIONS: ParticleBgOptions = {
   interactive: true,
   respectReducedMotion: true,
 };
+
+function getStatusForProgress(progress: number): (typeof STATUS_WORDS)[number] {
+  if (progress >= 100) return 'Ready';
+  if (progress >= 65) return 'Setting up';
+  if (progress >= 30) return 'Initializing';
+  return 'Loading';
+}
 
 function ParticleBg({
   containerRef,
@@ -399,7 +414,6 @@ export default function LoadingScreen({
   const [typedRole, setTypedRole] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Track progress in a ref so isLoading=false finishes counting smoothly to 100
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
 
@@ -489,11 +503,9 @@ export default function LoadingScreen({
 
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / spanMs);
-      // Smooth ease-out toward targetVal
       const eased = 1 - Math.pow(1 - t, 2);
       const nextVal = startVal + (targetVal - startVal) * eased;
 
-      // Cap rate so individual % steps remain readable
       const maxAllowed = lastShown + Math.max(1, (now - lastCommit) / 45);
       const capped = Math.min(nextVal, maxAllowed, targetVal);
 
@@ -531,6 +543,13 @@ export default function LoadingScreen({
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
   }, [isLoading, mounted, progressDurationMs]);
+
+  // Monotonic status progression: each status appears once in order
+  useEffect(() => {
+    const nextLabel = getStatusForProgress(progress);
+    const nextIndex = STATUS_WORDS.indexOf(nextLabel);
+    setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
+  }, [progress]);
 
   // Typing mode letter-by-letter across HERO_ROLES
   useEffect(() => {
@@ -571,23 +590,18 @@ export default function LoadingScreen({
 
   useEffect(() => {
     if (!isLoading) return;
-    const statusTimer = window.setInterval(
-      () => setStatusIndex((i) => (i + 1) % STATUS_WORDS.length),
-      1500,
-    );
     const msgTimer = window.setInterval(
       () => setMessageIndex((i) => (i + 1) % LOADING_MESSAGES.length),
       2200,
     );
     return () => {
-      window.clearInterval(statusTimer);
       window.clearInterval(msgTimer);
     };
   }, [isLoading]);
 
   if (!mounted) return null;
 
-  const activeStatus = STATUS_WORDS[statusIndex % STATUS_WORDS.length];
+  const activeStatus = STATUS_WORDS[statusIndex];
   const activeMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length];
   const avatarRingColor = ACCENT_COLORS[roleIndex % ACCENT_COLORS.length];
 
@@ -787,3 +801,5 @@ export default function LoadingScreen({
     </AnimatePresence>
   );
 }
+
+```
