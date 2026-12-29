@@ -50,6 +50,8 @@ const STATUS_COLORS = {
   dark: 'hsl(180 95% 72%)',
 };
 
+type TypingChannel = 'role' | 'message';
+
 interface Particle {
   x: number;
   y: number;
@@ -423,6 +425,7 @@ export default function LoadingScreen({
   const [typedMessage, setTypedMessage] = useState('');
   const [roleIndex, setRoleIndex] = useState(0);
   const [typedRole, setTypedRole] = useState('');
+  const [activeChannel, setActiveChannel] = useState<TypingChannel>('role');
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const progressRef = useRef(0);
@@ -559,30 +562,58 @@ export default function LoadingScreen({
     setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
   }, [progress]);
 
-  // Single-pass typing effect for roles: types each role once and stops on the last role
+  // Alternating single-channel typewriter:
+  // 1) Types current role -> hands off to bottom message
+  // 2) Types current message -> advances role & message indices, hands back to role
   useEffect(() => {
     if (!mounted || !show) return;
 
-    const list = roles.length > 0 ? roles : HERO_ROLES;
-    const currentRole = list[roleIndex] ?? list[list.length - 1] ?? 'Web Development';
+    const roleList = roles.length > 0 ? roles : HERO_ROLES;
+    const currentRole = roleList[roleIndex] ?? roleList[roleList.length - 1] ?? 'Web Development';
+    const currentMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
+
+    const text = activeChannel === 'role' ? currentRole : currentMessage;
+    const chars = Array.from(text);
 
     let cancelled = false;
     let timerId: number | undefined;
     let charIdx = 0;
 
-    setTypedRole('');
+    if (activeChannel === 'role') {
+      setTypedRole('');
+    } else {
+      setTypedMessage('');
+    }
 
     const typeNextChar = () => {
       if (cancelled) return;
       charIdx += 1;
-      setTypedRole(currentRole.slice(0, charIdx));
+      const slice = chars.slice(0, charIdx).join('');
 
-      if (charIdx < currentRole.length) {
-        timerId = window.setTimeout(typeNextChar, 70);
-      } else if (roleIndex < list.length - 1) {
+      if (activeChannel === 'role') {
+        setTypedRole(slice);
+      } else {
+        setTypedMessage(slice);
+      }
+
+      if (charIdx < chars.length) {
+        timerId = window.setTimeout(typeNextChar, activeChannel === 'role' ? 70 : 45);
+        return;
+      }
+
+      if (activeChannel === 'role') {
+        // Throw turn to the bottom message line
         timerId = window.setTimeout(() => {
-          if (!cancelled) {
+          if (!cancelled) setActiveChannel('message');
+        }, 550);
+      } else {
+        // Advance to next message, and if roles remain, hand turn back to role line
+        timerId = window.setTimeout(() => {
+          if (cancelled) return;
+          setMessageIndex((prev) => (prev + 1) % LOADING_MESSAGES.length);
+          if (roleIndex < roleList.length - 1) {
             setRoleIndex((prev) => prev + 1);
+            setActiveChannel('role');
           }
         }, 1200);
       }
@@ -594,47 +625,7 @@ export default function LoadingScreen({
       cancelled = true;
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [mounted, show, roleIndex, roles]);
-
-  useEffect(() => {
-    if (!isLoading) return;
-    const msgTimer = window.setInterval(
-      () => setMessageIndex((i) => (i + 1) % LOADING_MESSAGES.length),
-      2200,
-    );
-    return () => window.clearInterval(msgTimer);
-  }, [isLoading]);
-
-  // Typed handwriting effect for loading messages (emoji-safe with Array.from)
-  useEffect(() => {
-    if (!mounted || !show) return;
-
-    const fullMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
-    const chars = Array.from(fullMessage);
-
-    let cancelled = false;
-    let timerId: number | undefined;
-    let charIdx = 0;
-
-    setTypedMessage('');
-
-    const typeNextChar = () => {
-      if (cancelled) return;
-      charIdx += 1;
-      setTypedMessage(chars.slice(0, charIdx).join(''));
-
-      if (charIdx < chars.length) {
-        timerId = window.setTimeout(typeNextChar, 45);
-      }
-    };
-
-    timerId = window.setTimeout(typeNextChar, 80);
-
-    return () => {
-      cancelled = true;
-      if (timerId !== undefined) window.clearTimeout(timerId);
-    };
-  }, [mounted, show, messageIndex]);
+  }, [mounted, show, activeChannel, roleIndex, messageIndex, roles]);
 
   if (!mounted) return null;
 
@@ -796,10 +787,12 @@ export default function LoadingScreen({
                   style={{ color: activeRoleColor }}
                 >
                   {typedRole}
-                  <span
-                    className="ml-0.5 inline-block h-[1.1em] w-[2px] animate-pulse bg-current"
-                    aria-hidden="true"
-                  />
+                  {activeChannel === 'role' && (
+                    <span
+                      className="ml-0.5 inline-block h-[1.1em] w-[2px] animate-pulse bg-current"
+                      aria-hidden="true"
+                    />
+                  )}
                 </span>
               </div>
 
@@ -816,10 +809,12 @@ export default function LoadingScreen({
                 style={{ fontFamily: 'var(--font-handwriting), "Patrick Hand", cursive' }}
               >
                 <span>{typedMessage}</span>
-                <span
-                  className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-cyan-300"
-                  aria-hidden="true"
-                />
+                {activeChannel === 'message' && (
+                  <span
+                    className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-cyan-300"
+                    aria-hidden="true"
+                  />
+                )}
               </p>
 
               <div className="mt-5 w-full max-w-xs">
