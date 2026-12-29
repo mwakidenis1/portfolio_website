@@ -38,6 +38,17 @@ const HERO_ROLES = [
   'Mentoring',
 ];
 
+const ROLE_COLORS: Record<string, string> = {
+  Designing: '#D97706',       // Deep Yellow / Amber
+  'UI/UX': '#2563EB',           // Deep Blue / Royal
+  'Cloud Computing': '#0284C7', // Deep Cyan / Sky
+  'Web Development': '#059669', // Deep Green / Emerald
+  'Open Source': '#7C3AED',     // Deep Purple / Violet
+  Mentoring: '#0D9488',         // Deep Teal
+};
+
+const DEFAULT_ROLE_COLOR = '#059669';
+
 const STATUS_COLORS = {
   light: 'hsl(217 78% 45%)',
   dark: 'hsl(180 95% 72%)',
@@ -97,6 +108,7 @@ interface LoadingScreenProps {
   avatarUrl?: string;
   waveAssetUrl?: string;
   roles?: string[];
+  roleColors?: Record<string, string>;
   storageKey?: string;
   progressDurationMs?: number;
 }
@@ -403,6 +415,7 @@ export default function LoadingScreen({
   avatarUrl,
   waveAssetUrl,
   roles = HERO_ROLES,
+  roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
   progressDurationMs = 5000,
 }: LoadingScreenProps) {
@@ -596,9 +609,13 @@ export default function LoadingScreen({
 
   if (!mounted) return null;
 
+  const list = roles.length > 0 ? roles : HERO_ROLES;
+  const activeRole = list[roleIndex % list.length] ?? 'Web Development';
+  const activeRoleColor = roleColors[activeRole] ?? ROLE_COLORS[activeRole] ?? DEFAULT_ROLE_COLOR;
+
   const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
   const activeMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
-  const avatarRingColor = ACCENT_COLORS[roleIndex % ACCENT_COLORS.length] ?? ACCENT_COLORS[0];
+  const avatarRingColor = activeRoleColor;
 
   return (
     <AnimatePresence mode="wait">
@@ -747,8 +764,8 @@ export default function LoadingScreen({
               <div className="mt-4 min-h-[1.75rem] text-base sm:text-lg text-gray-200 font-medium">
                 <span>I am into </span>
                 <span
-                  className="inline-flex items-center font-semibold"
-                  style={{ color: STATUS_COLORS.dark }}
+                  className="inline-flex items-center font-semibold transition-colors duration-200"
+                  style={{ color: activeRoleColor }}
                 >
                   {typedRole}
                   <span
