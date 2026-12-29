@@ -50,8 +50,6 @@ const STATUS_COLORS = {
   dark: 'hsl(180 95% 72%)',
 };
 
-type TypingChannel = 'role' | 'message';
-
 interface Particle {
   x: number;
   y: number;
@@ -109,6 +107,13 @@ interface LoadingScreenProps {
   roleColors?: Record<string, string>;
   storageKey?: string;
   progressDurationMs?: number;
+  allowSkipOnRepeat?: boolean;
+}
+
+interface SequenceStep {
+  kind: 'role' | 'message';
+  roleIndex: number;
+  text: string;
 }
 
 const DEFAULT_OPTIONS: ParticleBgOptions = {
@@ -134,21 +139,6 @@ function getStatusIndexForProgress(progress: number): number {
   if (progress >= 65) return 2;
   if (progress >= 30) return 1;
   return 0;
-}
-
-function estimateTypingDurationMs(rolesList: string[], messagesList: string[]): number {
-  const safeRoles = rolesList.length > 0 ? rolesList : HERO_ROLES;
-  const count = Math.max(safeRoles.length, messagesList.length);
-  let total = 0;
-
-  for (let i = 0; i < count; i++) {
-    const role = safeRoles[Math.min(i, safeRoles.length - 1)] ?? '';
-    const msg = messagesList[i % messagesList.length] ?? '';
-    total += 120 + Array.from(role).length * 70 + 550;
-    total += 120 + Array.from(msg).length * 45 + 1200;
-  }
-
-  return total + 1200;
 }
 
 function ParticleBg({
@@ -431,26 +421,44 @@ export default function LoadingScreen({
   roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
   progressDurationMs = 15000,
+  allowSkipOnRepeat = true,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
+  const [isRepeatVisit, setIsRepeatVisit] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
-  const [messageIndex, setMessageIndex] = useState(0);
-  const [typedMessage, setTypedMessage] = useState('');
-  const [roleIndex, setRoleIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
   const [typedRole, setTypedRole] = useState('');
-  const [activeChannel, setActiveChannel] = useState<TypingChannel>('role');
+  const [typedMessage, setTypedMessage] = useState('');
   const [typingComplete, setTypingComplete] = useState(false);
   const [dataReady, setDataReady] = useState(!isLoading);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
-  const effectiveDurationMs = useMemo(
-    () => Math.max(progressDurationMs, estimateTypingDurationMs(roles, LOADING_MESSAGES)),
-    [progressDurationMs, roles],
+
+  const rolesKey = roles.join('|');
+  const activeRoles = useMemo(
+    () => (roles.length > 0 ? roles : HERO_ROLES),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rolesKey],
   );
+
+  const steps = useMemo<SequenceStep[]>(() => {
+    const count = Math.max(activeRoles.length, LOADING_MESSAGES.length);
+    const list: SequenceStep[] = [];
+    for (let i = 0; i < count; i++) {
+      const rIdx = Math.min(i, activeRoles.length - 1);
+      list.push({ kind: 'role', roleIndex: rIdx, text: activeRoles[rIdx] ?? 'Web Development' });
+      list.push({
+        kind: 'message',
+        roleIndex: rIdx,
+        text: LOADING_MESSAGES[i % LOADING_MESSAGES.length] ?? '',
+      });
+    }
+    return list;
+  }, [activeRoles]);
 
   const particleOptions = useMemo<ParticleBgOptions>(() => DEFAULT_OPTIONS, []);
 
@@ -501,28 +509,89 @@ export default function LoadingScreen({
     });
   }, []);
 
+  const handleSkip = useCallback(() => {
+    if (!allowSkipOnRepeat || !isRepeatVisit) return;
+    finishedRef.current = true;
+    progressRef.current = 100;
+    setTypingComplete(true);
+    setProgress(100);
+    setShow(false);
+  }, [allowSkipOnRepeat, isRepeatVisit]);
+
   useEffect(() => {
     if (!isLoading) {
       setDataReady(true);
-    } else {
-      setTypingComplete(false);
     }
   }, [isLoading]);
 
   useEffect(() => {
     setMounted(true);
     try {
-      const alreadyLoaded = window.localStorage.getItem(storageKey) === '1';
-      if (alreadyLoaded && !isLoading && typingComplete) {
-        setShow(false);
-        return;
-      }
+      const seenBefore = window.localStorage.getItem(storageKey) === '1';
+      setIsRepeatVisit(seenBefore);
       window.localStorage.setItem(storageKey, '1');
     } catch {
-      // Ignore storage errors (private mode / restricted CSP)
+      // Ignore storage errors
     }
-  }, [isLoading, storageKey, typingComplete]);
+  }, [storageKey]);
 
+  // Monotonic alternating typewriter: never skips a role or message
+  useEffect(() => {
+    if (!mounted || !show || typingComplete) return;
+
+    const current = steps[stepIndex];
+    if (!current) {
+      setTypingComplete(true);
+      return;
+    }
+
+    const chars = Array.from(current.text);
+    let cancelled = false;
+    let timerId: number | undefined;
+    let charIdx = 0;
+
+    if (current.kind === 'role') {
+      setTypedRole('');
+    } else {
+      setTypedMessage('');
+    }
+
+    const typeNextChar = () => {
+      if (cancelled) return;
+      charIdx += 1;
+      const slice = chars.slice(0, charIdx).join('');
+
+      if (current.kind === 'role') {
+        setTypedRole(slice);
+      } else {
+        setTypedMessage(slice);
+      }
+
+      if (charIdx < chars.length) {
+        timerId = window.setTimeout(typeNextChar, current.kind === 'role' ? 65 : 42);
+        return;
+      }
+
+      const holdMs = current.kind === 'role' ? 450 : 900;
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        if (stepIndex + 1 < steps.length) {
+          setStepIndex((prev) => prev + 1);
+        } else {
+          setTypingComplete(true);
+        }
+      }, holdMs);
+    };
+
+    timerId = window.setTimeout(typeNextChar, 100);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [mounted, show, typingComplete, stepIndex, steps]);
+
+  // Progress bar tracks typing completion + dataReady so it never exits early
   useEffect(() => {
     if (!mounted) return;
 
@@ -531,37 +600,24 @@ export default function LoadingScreen({
     let cancelled = false;
 
     const canFinish = dataReady && typingComplete;
+    const totalSteps = Math.max(1, steps.length);
+    const typingCap = Math.min(94, Math.round(((stepIndex + 1) / totalSteps) * 94));
+    const targetVal = canFinish ? 100 : Math.max(progressRef.current, typingCap);
+
     const startTime = performance.now();
     const startVal = progressRef.current;
-    const targetVal = canFinish ? 100 : 94;
-    const spanMs = canFinish
-      ? Math.max(900, ((targetVal - startVal) / 100) * 1800)
-      : Math.max(1200, effectiveDurationMs * ((targetVal - startVal) / 100));
-
-    let lastCommit = performance.now();
-    let lastShown = Math.floor(startVal);
+    const spanMs = canFinish ? 800 : Math.max(600, progressDurationMs / totalSteps);
 
     const tick = (now: number) => {
       if (cancelled) return;
-
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / spanMs);
+      const t = Math.min(1, (now - startTime) / spanMs);
       const eased = 1 - Math.pow(1 - t, 2);
       const nextVal = startVal + (targetVal - startVal) * eased;
 
-      const maxAllowed = lastShown + Math.max(1, (now - lastCommit) / 45);
-      const capped = Math.min(nextVal, maxAllowed, targetVal);
+      progressRef.current = nextVal;
+      setProgress(t >= 1 && canFinish ? 100 : Math.floor(nextVal));
 
-      progressRef.current = capped;
-      const rounded = Math.floor(capped);
-
-      if (rounded !== lastShown || (t >= 1 && targetVal === 100)) {
-        lastShown = t >= 1 && targetVal === 100 ? 100 : rounded;
-        lastCommit = now;
-        setProgress(lastShown);
-      }
-
-      if (t < 1 || (canFinish && progressRef.current < 99.5)) {
+      if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
       } else if (canFinish && !finishedRef.current) {
         finishedRef.current = true;
@@ -573,11 +629,6 @@ export default function LoadingScreen({
       }
     };
 
-    if (!canFinish) {
-      finishedRef.current = false;
-      setShow(true);
-    }
-
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
@@ -585,86 +636,18 @@ export default function LoadingScreen({
       window.cancelAnimationFrame(rafId);
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
-  }, [dataReady, typingComplete, mounted, effectiveDurationMs]);
+  }, [mounted, dataReady, typingComplete, stepIndex, steps.length, progressDurationMs]);
 
   useEffect(() => {
     const nextIndex = getStatusIndexForProgress(progress);
     setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
   }, [progress]);
 
-  // Alternating single-channel typewriter: completes every role and message before finishing
-  useEffect(() => {
-    if (!mounted || !show || typingComplete) return;
-
-    const roleList = roles.length > 0 ? roles : HERO_ROLES;
-    const totalPasses = Math.max(roleList.length, LOADING_MESSAGES.length);
-    const currentRole = roleList[Math.min(roleIndex, roleList.length - 1)] ?? 'Web Development';
-    const currentMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
-
-    const text = activeChannel === 'role' ? currentRole : currentMessage;
-    const chars = Array.from(text);
-
-    let cancelled = false;
-    let timerId: number | undefined;
-    let charIdx = 0;
-
-    if (activeChannel === 'role') {
-      setTypedRole('');
-    } else {
-      setTypedMessage('');
-    }
-
-    const typeNextChar = () => {
-      if (cancelled) return;
-      charIdx += 1;
-      const slice = chars.slice(0, charIdx).join('');
-
-      if (activeChannel === 'role') {
-        setTypedRole(slice);
-      } else {
-        setTypedMessage(slice);
-      }
-
-      if (charIdx < chars.length) {
-        timerId = window.setTimeout(typeNextChar, activeChannel === 'role' ? 70 : 45);
-        return;
-      }
-
-      if (activeChannel === 'role') {
-        timerId = window.setTimeout(() => {
-          if (!cancelled) setActiveChannel('message');
-        }, 550);
-      } else {
-        timerId = window.setTimeout(() => {
-          if (cancelled) return;
-          const nextPass = messageIndex + 1;
-          if (nextPass < totalPasses) {
-            setMessageIndex(nextPass);
-            if (roleIndex < roleList.length - 1) {
-              setRoleIndex((prev) => prev + 1);
-            }
-            setActiveChannel('role');
-          } else {
-            setTypingComplete(true);
-          }
-        }, 1200);
-      }
-    };
-
-    timerId = window.setTimeout(typeNextChar, 120);
-
-    return () => {
-      cancelled = true;
-      if (timerId !== undefined) window.clearTimeout(timerId);
-    };
-  }, [mounted, show, typingComplete, activeChannel, roleIndex, messageIndex, roles]);
-
   if (!mounted) return null;
 
-  const list = roles.length > 0 ? roles : HERO_ROLES;
-  const activeRole = list[Math.min(roleIndex, list.length - 1)] ?? 'Web Development';
+  const currentStep = steps[Math.min(stepIndex, steps.length - 1)];
+  const activeRole = activeRoles[currentStep?.roleIndex ?? 0] ?? 'Web Development';
   const activeRoleColor = roleColors[activeRole] ?? ROLE_COLORS[activeRole] ?? DEFAULT_ROLE_COLOR;
-
   const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
   const avatarRingColor = activeRoleColor;
 
@@ -819,7 +802,7 @@ export default function LoadingScreen({
                   style={{ color: activeRoleColor }}
                 >
                   {typedRole}
-                  {!typingComplete && activeChannel === 'role' && (
+                  {!typingComplete && currentStep?.kind === 'role' && (
                     <span
                       className="ml-0.5 inline-block h-[1.1em] w-[2px] animate-pulse bg-current"
                       aria-hidden="true"
@@ -841,7 +824,7 @@ export default function LoadingScreen({
                 style={{ fontFamily: 'var(--font-handwriting), "Patrick Hand", cursive' }}
               >
                 <span>{typedMessage}</span>
-                {!typingComplete && activeChannel === 'message' && (
+                {!typingComplete && currentStep?.kind === 'message' && (
                   <span
                     className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-cyan-300"
                     aria-hidden="true"
@@ -871,6 +854,16 @@ export default function LoadingScreen({
                   />
                 </div>
               </div>
+
+              {allowSkipOnRepeat && isRepeatVisit && (
+                <button
+                  type="button"
+                  onClick={handleSkip}
+                  className="mt-5 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  Skip intro
+                </button>
+              )}
             </div>
           </div>
         </motion.div>
