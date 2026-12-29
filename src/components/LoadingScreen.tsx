@@ -440,6 +440,7 @@ export default function LoadingScreen({
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [progressExact, setProgressExact] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [typedRole, setTypedRole] = useState('');
@@ -560,6 +561,7 @@ export default function LoadingScreen({
       typingCompleteRef.current = false;
       stepIndexRef.current = 0;
       setProgress(0);
+      setProgressExact(0);
       setStatusIndex(0);
       setDataReady(false);
       setTypingComplete(false);
@@ -641,7 +643,7 @@ export default function LoadingScreen({
     };
   }, [mounted, show, typingComplete, stepIndex, steps]);
 
-  // Fast-loading progress synced to timeoutMs; reaches 100% as the screen times out
+  // Realtime progress loop: exact bar width + integer % readout synced to timeoutMs
   useEffect(() => {
     if (!mounted || !show) return;
 
@@ -656,7 +658,6 @@ export default function LoadingScreen({
       const elapsed = now - startNow;
       const budget = timeoutRef.current;
       const rawRatio = Math.min(1, elapsed / budget);
-      // Ease-out curve so it moves briskly through 35% -> 90% ("Almost there") -> 100%
       const easedRatio = 1 - Math.pow(1 - rawRatio, 1.55);
 
       const totalSteps = Math.max(1, stepsLenRef.current);
@@ -665,21 +666,22 @@ export default function LoadingScreen({
 
       const targetVal = canFinish
         ? Math.max(easedRatio * 100, rawRatio >= 1 ? 100 : progressRef.current)
-        : Math.min(99, Math.max(easedRatio * 99, stepRatio * 92));
+        : Math.min(99.9, Math.max(easedRatio * 99, stepRatio * 92));
 
-      const nextVal = Math.max(progressRef.current, targetVal);
-      progressRef.current = Math.min(100, nextVal);
+      const nextVal = Math.min(100, Math.max(progressRef.current, targetVal));
+      progressRef.current = nextVal;
 
-      const displayVal =
-        canFinish && rawRatio >= 1
-          ? 100
-          : Math.min(100, Math.floor(progressRef.current));
+      const isComplete = canFinish && rawRatio >= 1;
+      const exactVal = isComplete ? 100 : nextVal;
+      const displayVal = isComplete ? 100 : Math.min(99, Math.floor(exactVal));
 
+      setProgressExact(exactVal);
       setProgress(displayVal);
 
-      if (canFinish && rawRatio >= 1 && !finishedRef.current) {
+      if (isComplete && !finishedRef.current) {
         finishedRef.current = true;
         progressRef.current = 100;
+        setProgressExact(100);
         setProgress(100);
         hideTimer = window.setTimeout(() => {
           if (!cancelled) setShow(false);
@@ -917,8 +919,8 @@ export default function LoadingScreen({
                   aria-valuenow={progress}
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-400 transition-[width] duration-150 ease-out"
-                    style={{ width: `${progress}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-400"
+                    style={{ width: `${progressExact}%` }}
                   />
                 </div>
               </div>
