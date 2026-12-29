@@ -1,33 +1,26 @@
-To ensure each status (`Loading`, `Initializing`, `Setting up`, `Ready`) is displayed **once with zero repetition**, tie status progression directly to the `progress` percentage instead of a wrapping modulo `setInterval`:
-
-* `0–29%` → `Loading`
-* `30–64%` → `Initializing`
-* `65–99%` → `Setting up`
-* `100%` → `Ready`
-
-```tsx
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const ACCENT_COLORS = [
-  'hsl(217 91% 60%)', // Electric Blue
-  'hsl(180 80% 60%)', // Cyan Accent
-  'hsl(260 80% 50%)', // Purple Accent
-  'hsl(340 70% 55%)', // Pink Accent
-  'hsl(45 90% 58%)',  // Amber Accent
-  'hsl(300 80% 55%)', // Rose Accent
-  'hsl(140 60% 50%)', // Green Accent
+  'hsl(217 91% 60%)',
+  'hsl(180 80% 60%)',
+  'hsl(260 80% 50%)',
+  'hsl(340 70% 55%)',
+  'hsl(45 90% 58%)',
+  'hsl(300 80% 55%)',
+  'hsl(140 60% 50%)',
 ];
 
 const NEON_COLORS = [
-  'hsl(145 95% 55%)',  // Neon Green
-  'hsl(24 100% 58%)',   // Neon Orange
-  'hsl(217 100% 65%)',  // Neon Blue
+  'hsl(145 95% 55%)',
+  'hsl(24 100% 58%)',
+  'hsl(217 100% 65%)',
 ];
 
 const STATUS_WORDS = ['Loading', 'Initializing', 'Setting up', 'Ready'] as const;
+type StatusWord = (typeof STATUS_WORDS)[number];
 
 const LOADING_MESSAGES = [
   'Initializing developer portfolio...',
@@ -105,7 +98,6 @@ interface LoadingScreenProps {
   waveAssetUrl?: string;
   roles?: string[];
   storageKey?: string;
-  /** Target duration (ms) for the slow 0 -> 100% count */
   progressDurationMs?: number;
 }
 
@@ -127,24 +119,28 @@ const DEFAULT_OPTIONS: ParticleBgOptions = {
   respectReducedMotion: true,
 };
 
-function getStatusForProgress(progress: number): (typeof STATUS_WORDS)[number] {
-  if (progress >= 100) return 'Ready';
-  if (progress >= 65) return 'Setting up';
-  if (progress >= 30) return 'Initializing';
-  return 'Loading';
+function getStatusIndexForProgress(progress: number): number {
+  if (progress >= 100) return 3;
+  if (progress >= 65) return 2;
+  if (progress >= 30) return 1;
+  return 0;
 }
 
 function ParticleBg({
   containerRef,
   options,
 }: {
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
   options: ParticleBgOptions;
 }) {
   const rafRef = useRef<number | null>(null);
   const particlesRef = useRef<Particle[]>([]);
   const runningRef = useRef(false);
-  const pointerRef = useRef({ x: null as number | null, y: null as number | null, active: false });
+  const pointerRef = useRef({
+    x: null as number | null,
+    y: null as number | null,
+    active: false,
+  });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const widthRef = useRef(0);
@@ -168,7 +164,7 @@ function ParticleBg({
         vx: Math.cos(angle) * mag,
         vy: Math.sin(angle) * mag,
         r: radiusMin + Math.random() * (radiusMax - radiusMin),
-        color: colors[Math.floor(Math.random() * colors.length)],
+        color: colors[Math.floor(Math.random() * colors.length)] ?? '#2EB67D',
       };
     },
     [options],
@@ -240,8 +236,10 @@ function ParticleBg({
       const particles = particlesRef.current;
       for (let i = 0; i < particles.length; i++) {
         const a = particles[i];
+        if (!a) continue;
         for (let j = i + 1; j < particles.length; j++) {
           const b = particles[j];
+          if (!b) continue;
           const dx = a.x - b.x;
           const dy = a.y - b.y;
           const dSq = dx * dx + dy * dy;
@@ -275,15 +273,15 @@ function ParticleBg({
     const tick = () => {
       if (!runningRef.current) return;
       drawFrame(true);
-      rafRef.current = requestAnimationFrame(tick);
+      rafRef.current = window.requestAnimationFrame(tick);
     };
-    rafRef.current = requestAnimationFrame(tick);
+    rafRef.current = window.requestAnimationFrame(tick);
   }, [drawFrame]);
 
   const stop = useCallback(() => {
     runningRef.current = false;
     if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
+      window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
   }, []);
@@ -323,8 +321,9 @@ function ParticleBg({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const pos = getComputedStyle(container).position;
-    if (pos === 'static') container.style.position = 'relative';
+    if (getComputedStyle(container).position === 'static') {
+      container.style.position = 'relative';
+    }
 
     const canvas = document.createElement('canvas');
     canvas.className = 'particle-bg-canvas';
@@ -347,18 +346,20 @@ function ParticleBg({
     resize();
     start();
 
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
+    const ResizeObserverCtor =
+      typeof ResizeObserver !== 'undefined' ? ResizeObserver : undefined;
+    const resizeObserver = ResizeObserverCtor ? new ResizeObserverCtor(resize) : null;
+    if (resizeObserver) resizeObserver.observe(container);
 
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMotionChange = () => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (motionQuery.matches) {
         stop();
         drawFrame(false);
       } else {
         start();
       }
     };
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     motionQuery.addEventListener('change', onMotionChange);
 
     if (options.interactive) {
@@ -369,7 +370,7 @@ function ParticleBg({
 
     return () => {
       stop();
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
       motionQuery.removeEventListener('change', onMotionChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
@@ -412,7 +413,7 @@ export default function LoadingScreen({
   const [messageIndex, setMessageIndex] = useState(0);
   const [roleIndex, setRoleIndex] = useState(0);
   const [typedRole, setTypedRole] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
@@ -426,7 +427,7 @@ export default function LoadingScreen({
         xPct: (i * 17 + 7) % 96,
         yPct: (i * 29 + 11) % 92,
         size: 20 + ((i * 13) % 45),
-        color: ACCENT_COLORS[i % ACCENT_COLORS.length],
+        color: ACCENT_COLORS[i % ACCENT_COLORS.length] ?? ACCENT_COLORS[0],
         duration: 8 + (i % 7) * 1.5,
         delay: (i % 6) * 0.6,
         driftX: (i % 2 === 0 ? 1 : -1) * (35 + (i % 5) * 18),
@@ -442,7 +443,7 @@ export default function LoadingScreen({
         xPct: (i * 23 + 13) % 94,
         yPct: (i * 31 + 19) % 90,
         size: 18 + ((i * 7) % 24),
-        color: ACCENT_COLORS[(i + 2) % ACCENT_COLORS.length],
+        color: ACCENT_COLORS[(i + 2) % ACCENT_COLORS.length] ?? ACCENT_COLORS[0],
         duration: 7 + (i % 5) * 1.4,
         delay: i * 0.2,
         driftX: (i % 2 === 0 ? 1 : -1) * 24,
@@ -458,7 +459,7 @@ export default function LoadingScreen({
       return {
         id: i,
         icon,
-        color: NEON_COLORS[i % NEON_COLORS.length],
+        color: NEON_COLORS[i % NEON_COLORS.length] ?? NEON_COLORS[0],
         delay: i * 0.25,
         offsetX: Math.cos(angle) * 150,
         offsetY: Math.sin(angle) * 120,
@@ -480,7 +481,6 @@ export default function LoadingScreen({
     }
   }, [isLoading, storageKey]);
 
-  // Slow, continuous 0 -> 100% progress counter (no skip to 100)
   useEffect(() => {
     if (!mounted) return;
 
@@ -519,7 +519,7 @@ export default function LoadingScreen({
       }
 
       if (t < 1 || (!isLoading && progressRef.current < 99.5)) {
-        rafId = requestAnimationFrame(tick);
+        rafId = window.requestAnimationFrame(tick);
       } else if (!isLoading && !finishedRef.current) {
         finishedRef.current = true;
         progressRef.current = 100;
@@ -535,28 +535,25 @@ export default function LoadingScreen({
       setShow(true);
     }
 
-    rafId = requestAnimationFrame(tick);
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(rafId);
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
   }, [isLoading, mounted, progressDurationMs]);
 
-  // Monotonic status progression: each status appears once in order
   useEffect(() => {
-    const nextLabel = getStatusForProgress(progress);
-    const nextIndex = STATUS_WORDS.indexOf(nextLabel);
+    const nextIndex = getStatusIndexForProgress(progress);
     setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
   }, [progress]);
 
-  // Typing mode letter-by-letter across HERO_ROLES
   useEffect(() => {
     if (!mounted || !show) return;
 
     const list = roles.length > 0 ? roles : HERO_ROLES;
-    const currentRole = list[roleIndex % list.length];
+    const currentRole = list[roleIndex % list.length] ?? 'Web Development';
 
     let cancelled = false;
     let timerId: number | undefined;
@@ -594,16 +591,14 @@ export default function LoadingScreen({
       () => setMessageIndex((i) => (i + 1) % LOADING_MESSAGES.length),
       2200,
     );
-    return () => {
-      window.clearInterval(msgTimer);
-    };
+    return () => window.clearInterval(msgTimer);
   }, [isLoading]);
 
   if (!mounted) return null;
 
-  const activeStatus = STATUS_WORDS[statusIndex];
-  const activeMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length];
-  const avatarRingColor = ACCENT_COLORS[roleIndex % ACCENT_COLORS.length];
+  const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
+  const activeMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
+  const avatarRingColor = ACCENT_COLORS[roleIndex % ACCENT_COLORS.length] ?? ACCENT_COLORS[0];
 
   return (
     <AnimatePresence mode="wait">
@@ -801,5 +796,3 @@ export default function LoadingScreen({
     </AnimatePresence>
   );
 }
-
-```
