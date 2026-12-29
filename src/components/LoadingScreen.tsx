@@ -653,14 +653,15 @@ export default function LoadingScreen({
     };
   }, [mounted, show, typingComplete, stepIndex, steps]);
 
-  // Single continuous progress loop; only finishes when both dataReady and typingComplete
+  // Single continuous progress loop: climbs smoothly across all steps, sweeps to 100% only when ready + typed
   useEffect(() => {
     if (!mounted || !show) return;
 
     let rafId = 0;
     let hideTimer: number | undefined;
     let cancelled = false;
-    let lastNow = performance.now();
+    const loopStart = performance.now();
+    let lastNow = loopStart;
 
     const tick = (now: number) => {
       if (cancelled) return;
@@ -672,34 +673,43 @@ export default function LoadingScreen({
       const totalSteps = Math.max(1, stepsLenRef.current);
       const idx = Math.min(stepIndexRef.current, totalSteps - 1);
       const bound = bounds[idx];
-      const stepTargetRatio = bound
+
+      const stepRatio = bound
         ? bound.endMs / Math.max(1, totalMs)
         : (idx + 1) / totalSteps;
+      const timeRatio = Math.min(1, (now - loopStart) / Math.max(4000, totalMs));
 
-      const ceiling = canFinish ? 100 : Math.min(99, Math.max(12, Math.round(stepTargetRatio * 99)));
       const current = progressRef.current;
 
       if (canFinish) {
-        const next = Math.min(100, current + (dtMs / 750) * (100 - current + 8));
+        const remaining = 100 - current;
+        const next = Math.min(100, current + Math.max(remaining * 0.14, (dtMs / 600) * 100));
         progressRef.current = next;
-        const rounded = next >= 99.6 ? 100 : Math.floor(next);
-        setProgress((prev) => (rounded > prev ? rounded : prev));
+        const display = next >= 99.4 ? 100 : Math.floor(next);
+        setProgress(display);
 
-        if (next >= 99.6 && !finishedRef.current) {
+        if (next >= 99.4 && !finishedRef.current) {
           finishedRef.current = true;
           progressRef.current = 100;
           setProgress(100);
           hideTimer = window.setTimeout(() => {
             if (!cancelled) setShow(false);
-          }, 550);
+          }, 600);
           return;
         }
-      } else if (current < ceiling) {
-        const ratePerMs = 99 / Math.max(4000, totalMs);
-        const next = Math.min(ceiling, current + dtMs * ratePerMs * 1.35);
-        progressRef.current = next;
-        const rounded = Math.floor(next);
-        setProgress((prev) => (rounded > prev ? rounded : prev));
+      } else {
+        const targetCeiling = Math.min(
+          99,
+          Math.max(15, Math.round(Math.max(stepRatio, timeRatio) * 99)),
+        );
+        if (current < targetCeiling) {
+          const span = Math.max(6000, totalMs);
+          const stepRate = ((targetCeiling - current) / 1400) * dtMs;
+          const baseRate = (99 / span) * dtMs * 1.6;
+          const next = Math.min(targetCeiling, current + Math.max(stepRate, baseRate));
+          progressRef.current = next;
+          setProgress(Math.floor(next));
+        }
       }
 
       rafId = window.requestAnimationFrame(tick);
