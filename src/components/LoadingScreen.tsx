@@ -34,17 +34,13 @@ const HERO_ROLES = [
   'UI/UX',
   'Cloud Computing',
   'Web Development',
-  'Open Source',
-  'Mentoring',
 ];
 
 const ROLE_COLORS: Record<string, string> = {
-  Designing: '#D97706',       // Deep Yellow / Amber
+  Designing: '#059669',         // Deep Green / Emerald
   'UI/UX': '#2563EB',           // Deep Blue / Royal
   'Cloud Computing': '#0284C7', // Deep Cyan / Sky
   'Web Development': '#059669', // Deep Green / Emerald
-  'Open Source': '#7C3AED',     // Deep Purple / Violet
-  Mentoring: '#0D9488',         // Deep Teal
 };
 
 const DEFAULT_ROLE_COLOR = '#059669';
@@ -562,11 +558,12 @@ export default function LoadingScreen({
     setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
   }, [progress]);
 
+  // Single-pass typing effect: types each role once and stops on the last role
   useEffect(() => {
     if (!mounted || !show) return;
 
     const list = roles.length > 0 ? roles : HERO_ROLES;
-    const currentRole = list[roleIndex % list.length] ?? 'Web Development';
+    const currentRole = list[roleIndex] ?? list[list.length - 1] ?? 'Web Development';
 
     let cancelled = false;
     let timerId: number | undefined;
@@ -581,10 +578,10 @@ export default function LoadingScreen({
 
       if (charIdx < currentRole.length) {
         timerId = window.setTimeout(typeNextChar, 70);
-      } else {
+      } else if (roleIndex < list.length - 1) {
         timerId = window.setTimeout(() => {
           if (!cancelled) {
-            setRoleIndex((prev) => (prev + 1) % list.length);
+            setRoleIndex((prev) => prev + 1);
           }
         }, 1200);
       }
@@ -610,7 +607,7 @@ export default function LoadingScreen({
   if (!mounted) return null;
 
   const list = roles.length > 0 ? roles : HERO_ROLES;
-  const activeRole = list[roleIndex % list.length] ?? 'Web Development';
+  const activeRole = list[roleIndex] ?? list[list.length - 1] ?? 'Web Development';
   const activeRoleColor = roleColors[activeRole] ?? ROLE_COLORS[activeRole] ?? DEFAULT_ROLE_COLOR;
 
   const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
@@ -718,9 +715,9 @@ export default function LoadingScreen({
           ))}
 
           <div className="fixed inset-0 z-50 flex items-center justify-center px-5 sm:px-6 pointer-events-auto">
-            <div className="w-full max-w-sm sm:max-w-md flex flex-col items-center text-center">
+            <div className="w-full max-w-sm sm:max-w-lg flex flex-col items-center text-center">
               <motion.p
-                className="text-xl sm:text-2xl font-semibold text-white flex items-center justify-center gap-2"
+                className="text-2xl sm:text-3xl font-semibold text-white flex items-center justify-center gap-2"
                 initial={{ opacity: 0, y: -16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
@@ -730,9 +727,9 @@ export default function LoadingScreen({
                   <img
                     src={waveAssetUrl}
                     alt=""
-                    width={32}
-                    height={32}
-                    className="inline-block h-7 w-7 object-contain"
+                    width={36}
+                    height={36}
+                    className="inline-block h-8 w-8 object-contain"
                   />
                 ) : (
                   <span aria-hidden="true">👋</span>
@@ -761,7 +758,7 @@ export default function LoadingScreen({
                 </motion.div>
               )}
 
-              <div className="mt-4 min-h-[1.75rem] text-base sm:text-lg text-gray-200 font-medium">
+              <div className="mt-4 min-h-[2rem] text-lg sm:text-xl text-gray-200 font-medium">
                 <span>I am into </span>
                 <span
                   className="inline-flex items-center font-semibold transition-colors duration-200"
@@ -776,16 +773,16 @@ export default function LoadingScreen({
               </div>
 
               <p
-                className="mt-4 text-xs sm:text-sm font-semibold tracking-wide uppercase"
+                className="mt-4 text-sm sm:text-base font-semibold tracking-wide uppercase"
                 style={{ color: STATUS_COLORS.dark }}
               >
                 {activeStatus}
                 <span className="animate-pulse ms-1">_</span>
               </p>
-              <p className="mt-1 text-xs sm:text-sm text-gray-300">{activeMessage}</p>
+              <p className="mt-1 text-sm sm:text-base text-gray-300">{activeMessage}</p>
 
               <div className="mt-5 w-full max-w-xs">
-                <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-mono font-semibold text-gray-200 tabular-nums">
+                <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-mono font-semibold text-gray-200 tabular-nums">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
