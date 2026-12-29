@@ -136,6 +136,21 @@ function getStatusIndexForProgress(progress: number): number {
   return 0;
 }
 
+function estimateTypingDurationMs(rolesList: string[], messagesList: string[]): number {
+  const safeRoles = rolesList.length > 0 ? rolesList : HERO_ROLES;
+  const count = Math.max(safeRoles.length, messagesList.length);
+  let total = 0;
+
+  for (let i = 0; i < count; i++) {
+    const role = safeRoles[Math.min(i, safeRoles.length - 1)] ?? '';
+    const msg = messagesList[i % messagesList.length] ?? '';
+    total += 120 + Array.from(role).length * 70 + 550;
+    total += 120 + Array.from(msg).length * 45 + 1200;
+  }
+
+  return total + 1200;
+}
+
 function ParticleBg({
   containerRef,
   options,
@@ -415,7 +430,7 @@ export default function LoadingScreen({
   roles = HERO_ROLES,
   roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
-  progressDurationMs = 5000,
+  progressDurationMs = 15000,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
@@ -426,10 +441,16 @@ export default function LoadingScreen({
   const [roleIndex, setRoleIndex] = useState(0);
   const [typedRole, setTypedRole] = useState('');
   const [activeChannel, setActiveChannel] = useState<TypingChannel>('role');
+  const [typingComplete, setTypingComplete] = useState(false);
+  const [dataReady, setDataReady] = useState(!isLoading);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
+  const effectiveDurationMs = useMemo(
+    () => Math.max(progressDurationMs, estimateTypingDurationMs(roles, LOADING_MESSAGES)),
+    [progressDurationMs, roles],
+  );
 
   const particleOptions = useMemo<ParticleBgOptions>(() => DEFAULT_OPTIONS, []);
 
@@ -481,10 +502,18 @@ export default function LoadingScreen({
   }, []);
 
   useEffect(() => {
+    if (!isLoading) {
+      setDataReady(true);
+    } else {
+      setTypingComplete(false);
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
     setMounted(true);
     try {
       const alreadyLoaded = window.localStorage.getItem(storageKey) === '1';
-      if (alreadyLoaded && !isLoading) {
+      if (alreadyLoaded && !isLoading && typingComplete) {
         setShow(false);
         return;
       }
@@ -492,7 +521,7 @@ export default function LoadingScreen({
     } catch {
       // Ignore storage errors (private mode / restricted CSP)
     }
-  }, [isLoading, storageKey]);
+  }, [isLoading, storageKey, typingComplete]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -501,12 +530,13 @@ export default function LoadingScreen({
     let hideTimer: number | undefined;
     let cancelled = false;
 
+    const canFinish = dataReady && typingComplete;
     const startTime = performance.now();
     const startVal = progressRef.current;
-    const targetVal = isLoading ? 94 : 100;
-    const spanMs = isLoading
-      ? Math.max(1200, progressDurationMs * ((targetVal - startVal) / 100))
-      : Math.max(900, ((targetVal - startVal) / 100) * 1800);
+    const targetVal = canFinish ? 100 : 94;
+    const spanMs = canFinish
+      ? Math.max(900, ((targetVal - startVal) / 100) * 1800)
+      : Math.max(1200, effectiveDurationMs * ((targetVal - startVal) / 100));
 
     let lastCommit = performance.now();
     let lastShown = Math.floor(startVal);
@@ -531,9 +561,9 @@ export default function LoadingScreen({
         setProgress(lastShown);
       }
 
-      if (t < 1 || (!isLoading && progressRef.current < 99.5)) {
+      if (t < 1 || (canFinish && progressRef.current < 99.5)) {
         rafId = window.requestAnimationFrame(tick);
-      } else if (!isLoading && !finishedRef.current) {
+      } else if (canFinish && !finishedRef.current) {
         finishedRef.current = true;
         progressRef.current = 100;
         setProgress(100);
@@ -543,7 +573,7 @@ export default function LoadingScreen({
       }
     };
 
-    if (isLoading) {
+    if (!canFinish) {
       finishedRef.current = false;
       setShow(true);
     }
@@ -555,21 +585,20 @@ export default function LoadingScreen({
       window.cancelAnimationFrame(rafId);
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
-  }, [isLoading, mounted, progressDurationMs]);
+  }, [dataReady, typingComplete, mounted, effectiveDurationMs]);
 
   useEffect(() => {
     const nextIndex = getStatusIndexForProgress(progress);
     setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
   }, [progress]);
 
-  // Alternating single-channel typewriter:
-  // 1) Types current role -> hands off to bottom message
-  // 2) Types current message -> advances role & message indices, hands back to role
+  // Alternating single-channel typewriter: completes every role and message before finishing
   useEffect(() => {
-    if (!mounted || !show) return;
+    if (!mounted || !show || typingComplete) return;
 
     const roleList = roles.length > 0 ? roles : HERO_ROLES;
-    const currentRole = roleList[roleIndex] ?? roleList[roleList.length - 1] ?? 'Web Development';
+    const totalPasses = Math.max(roleList.length, LOADING_MESSAGES.length);
+    const currentRole = roleList[Math.min(roleIndex, roleList.length - 1)] ?? 'Web Development';
     const currentMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
 
     const text = activeChannel === 'role' ? currentRole : currentMessage;
@@ -602,18 +631,21 @@ export default function LoadingScreen({
       }
 
       if (activeChannel === 'role') {
-        // Throw turn to the bottom message line
         timerId = window.setTimeout(() => {
           if (!cancelled) setActiveChannel('message');
         }, 550);
       } else {
-        // Advance to next message, and if roles remain, hand turn back to role line
         timerId = window.setTimeout(() => {
           if (cancelled) return;
-          setMessageIndex((prev) => (prev + 1) % LOADING_MESSAGES.length);
-          if (roleIndex < roleList.length - 1) {
-            setRoleIndex((prev) => prev + 1);
+          const nextPass = messageIndex + 1;
+          if (nextPass < totalPasses) {
+            setMessageIndex(nextPass);
+            if (roleIndex < roleList.length - 1) {
+              setRoleIndex((prev) => prev + 1);
+            }
             setActiveChannel('role');
+          } else {
+            setTypingComplete(true);
           }
         }, 1200);
       }
@@ -625,12 +657,12 @@ export default function LoadingScreen({
       cancelled = true;
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [mounted, show, activeChannel, roleIndex, messageIndex, roles]);
+  }, [mounted, show, typingComplete, activeChannel, roleIndex, messageIndex, roles]);
 
   if (!mounted) return null;
 
   const list = roles.length > 0 ? roles : HERO_ROLES;
-  const activeRole = list[roleIndex] ?? list[list.length - 1] ?? 'Web Development';
+  const activeRole = list[Math.min(roleIndex, list.length - 1)] ?? 'Web Development';
   const activeRoleColor = roleColors[activeRole] ?? ROLE_COLORS[activeRole] ?? DEFAULT_ROLE_COLOR;
 
   const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
@@ -646,7 +678,7 @@ export default function LoadingScreen({
           exit={{ opacity: 0, scale: 0.96 }}
           transition={{ duration: 0.6, ease: 'easeInOut' }}
           className="fixed inset-0 z-[9999] bg-black overflow-hidden pointer-events-none"
-          aria-busy={isLoading}
+          aria-busy={!dataReady || !typingComplete}
           aria-live="polite"
         >
           <div className="fixed inset-0 bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950" />
@@ -787,7 +819,7 @@ export default function LoadingScreen({
                   style={{ color: activeRoleColor }}
                 >
                   {typedRole}
-                  {activeChannel === 'role' && (
+                  {!typingComplete && activeChannel === 'role' && (
                     <span
                       className="ml-0.5 inline-block h-[1.1em] w-[2px] animate-pulse bg-current"
                       aria-hidden="true"
@@ -809,7 +841,7 @@ export default function LoadingScreen({
                 style={{ fontFamily: 'var(--font-handwriting), "Patrick Hand", cursive' }}
               >
                 <span>{typedMessage}</span>
-                {activeChannel === 'message' && (
+                {!typingComplete && activeChannel === 'message' && (
                   <span
                     className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-cyan-300"
                     aria-hidden="true"
