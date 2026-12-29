@@ -23,10 +23,10 @@ const STATUS_WORDS = ['Loading', 'Initializing', 'Setting up', 'Ready'] as const
 type StatusWord = (typeof STATUS_WORDS)[number];
 
 const LOADING_MESSAGES = [
-  'Initializing developer portfolio...',
-  'Loading projects and skills data...',
-  'Setting up theme and animations...',
-  'Preparing responsive layout...',
+  'Glad you stopped by... 👋',
+  'Unpacking builds & stack... 🛠️',
+  'Locking in the layout... 📐',
+  'Almost there... ✨',
 ];
 
 const HERO_ROLES = [
@@ -38,7 +38,7 @@ const HERO_ROLES = [
 
 const ROLE_COLORS: Record<string, string> = {
   Designing: '#059669',         // Deep Green / Emerald
-  'UI/UX': '#2563EB',           // Deep Blue / Royal
+  'UI/UX': '#DB2777',           // Deep Pink
   'Cloud Computing': '#0284C7', // Deep Cyan / Sky
   'Web Development': '#059669', // Deep Green / Emerald
 };
@@ -420,6 +420,7 @@ export default function LoadingScreen({
   const [progress, setProgress] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
   const [messageIndex, setMessageIndex] = useState(0);
+  const [typedMessage, setTypedMessage] = useState('');
   const [roleIndex, setRoleIndex] = useState(0);
   const [typedRole, setTypedRole] = useState('');
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -558,7 +559,7 @@ export default function LoadingScreen({
     setStatusIndex((prev) => (nextIndex > prev ? nextIndex : prev));
   }, [progress]);
 
-  // Single-pass typing effect: types each role once and stops on the last role
+  // Single-pass typing effect for roles: types each role once and stops on the last role
   useEffect(() => {
     if (!mounted || !show) return;
 
@@ -604,6 +605,37 @@ export default function LoadingScreen({
     return () => window.clearInterval(msgTimer);
   }, [isLoading]);
 
+  // Typed handwriting effect for loading messages (emoji-safe with Array.from)
+  useEffect(() => {
+    if (!mounted || !show) return;
+
+    const fullMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
+    const chars = Array.from(fullMessage);
+
+    let cancelled = false;
+    let timerId: number | undefined;
+    let charIdx = 0;
+
+    setTypedMessage('');
+
+    const typeNextChar = () => {
+      if (cancelled) return;
+      charIdx += 1;
+      setTypedMessage(chars.slice(0, charIdx).join(''));
+
+      if (charIdx < chars.length) {
+        timerId = window.setTimeout(typeNextChar, 45);
+      }
+    };
+
+    timerId = window.setTimeout(typeNextChar, 80);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [mounted, show, messageIndex]);
+
   if (!mounted) return null;
 
   const list = roles.length > 0 ? roles : HERO_ROLES;
@@ -611,7 +643,6 @@ export default function LoadingScreen({
   const activeRoleColor = roleColors[activeRole] ?? ROLE_COLORS[activeRole] ?? DEFAULT_ROLE_COLOR;
 
   const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
-  const activeMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length] ?? '';
   const avatarRingColor = activeRoleColor;
 
   return (
@@ -779,7 +810,17 @@ export default function LoadingScreen({
                 {activeStatus}
                 <span className="animate-pulse ms-1">_</span>
               </p>
-              <p className="mt-1 text-sm sm:text-base text-gray-300">{activeMessage}</p>
+
+              <p
+                className="mt-1 min-h-[2rem] text-lg sm:text-xl text-gray-200 tracking-wide"
+                style={{ fontFamily: 'var(--font-handwriting), "Patrick Hand", cursive' }}
+              >
+                <span>{typedMessage}</span>
+                <span
+                  className="ml-0.5 inline-block h-[0.95em] w-[2px] translate-y-[2px] animate-pulse bg-cyan-300"
+                  aria-hidden="true"
+                />
+              </p>
 
               <div className="mt-5 w-full max-w-xs">
                 <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-mono font-semibold text-gray-200 tabular-nums">
