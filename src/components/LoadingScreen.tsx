@@ -823,7 +823,7 @@ export default function LoadingScreen({
               </p>
 
               <div className="mt-5 w-full max-w-xs">
-                <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-mono font-semibold text-gray-200 tabular-nums">
+                <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-mono font-semibold text-emerald-300 tabular-nums">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -831,7 +831,7 @@ export default function LoadingScreen({
                   <span>{progress}%</span>
                 </div>
                 <div
-                  className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+                  className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/70 ring-1 ring-emerald-500/20"
                   role="progressbar"
                   aria-label="Loading progress"
                   aria-valuemin={0}
@@ -839,7 +839,7 @@ export default function LoadingScreen({
                   aria-valuenow={progress}
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400"
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-400 transition-[width] duration-150 ease-out"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
