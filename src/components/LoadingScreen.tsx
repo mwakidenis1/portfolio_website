@@ -97,6 +97,8 @@ interface LoadingScreenProps {
   waveAssetUrl?: string;
   roles?: string[];
   storageKey?: string;
+  /** Target duration (ms) for the slow 0 -> 100% count */
+  progressDurationMs?: number;
 }
 
 const DEFAULT_OPTIONS: ParticleBgOptions = {
@@ -154,7 +156,7 @@ function ParticleBg({
         color: colors[Math.floor(Math.random() * colors.length)],
       };
     },
-    [options, widthRef, heightRef],
+    [options],
   );
 
   const resize = useCallback(() => {
@@ -167,7 +169,7 @@ function ParticleBg({
     heightRef.current = Math.max(1, rect.height);
     dprRef.current = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(widthRef.current * dprRef.current);
-    canvas.height = Math.round(heightRef.current * dprRef.current); 
+    canvas.height = Math.round(heightRef.current * dprRef.current);
     ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0);
     const desired = targetCount();
     const particles = particlesRef.current;
@@ -208,7 +210,7 @@ function ParticleBg({
       if (p.y < -p.r) p.y = heightRef.current + p.r;
       if (p.y > heightRef.current + p.r) p.y = -p.r;
     }
-  }, [options, widthRef, heightRef]);
+  }, [options]);
 
   const drawFrame = useCallback(
     (shouldStep = true) => {
@@ -246,7 +248,7 @@ function ParticleBg({
         ctx.fill();
       }
     },
-    [options, step, widthRef, heightRef],
+    [options, step],
   );
 
   const start = useCallback(() => {
@@ -271,17 +273,14 @@ function ParticleBg({
     }
   }, []);
 
-  const onPointerMove = useCallback(
-    (e: PointerEvent) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      pointerRef.current.x = e.clientX - rect.left;
-      pointerRef.current.y = e.clientY - rect.top;
-      pointerRef.current.active = true;
-    },
-    [],
-  );
+  const onPointerMove = useCallback((e: PointerEvent) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    pointerRef.current.x = e.clientX - rect.left;
+    pointerRef.current.y = e.clientY - rect.top;
+    pointerRef.current.active = true;
+  }, []);
 
   const onPointerLeave = useCallback(() => {
     pointerRef.current.active = false;
@@ -389,6 +388,7 @@ export default function LoadingScreen({
   waveAssetUrl,
   roles = HERO_ROLES,
   storageKey = 'portfolio_loaded',
+  progressDurationMs = 5000,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
@@ -396,7 +396,12 @@ export default function LoadingScreen({
   const [statusIndex, setStatusIndex] = useState(0);
   const [messageIndex, setMessageIndex] = useState(0);
   const [roleIndex, setRoleIndex] = useState(0);
+  const [typedRole, setTypedRole] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Track progress in a ref so isLoading=false finishes counting smoothly to 100
+  const progressRef = useRef(0);
+  const finishedRef = useRef(false);
 
   const particleOptions = useMemo<ParticleBgOptions>(() => DEFAULT_OPTIONS, []);
 
@@ -413,7 +418,7 @@ export default function LoadingScreen({
         driftX: (i % 2 === 0 ? 1 : -1) * (35 + (i % 5) * 18),
         rotate: (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6),
       })),
-    []
+    [],
   );
 
   const accents = useMemo<ParticleConfig[]>(
@@ -429,7 +434,7 @@ export default function LoadingScreen({
         driftX: (i % 2 === 0 ? 1 : -1) * 24,
         rotate: 360,
       })),
-    []
+    [],
   );
 
   const neonBadges = useMemo<NeonBadgeConfig[]>(() => {
@@ -461,22 +466,108 @@ export default function LoadingScreen({
     }
   }, [isLoading, storageKey]);
 
+  // Slow, continuous 0 -> 100% progress counter (no skip to 100)
   useEffect(() => {
     if (!mounted) return;
-    if (!isLoading) {
-      setProgress(100);
-      const hideTimer = window.setTimeout(() => setShow(false), 600);
-      return () => window.clearTimeout(hideTimer);
+
+    let rafId = 0;
+    let hideTimer: number | undefined;
+    let cancelled = false;
+
+    const startTime = performance.now();
+    const startVal = progressRef.current;
+    const targetVal = isLoading ? 94 : 100;
+    const spanMs = isLoading
+      ? Math.max(1200, progressDurationMs * ((targetVal - startVal) / 100))
+      : Math.max(900, ((targetVal - startVal) / 100) * 1800);
+
+    let lastCommit = performance.now();
+    let lastShown = Math.floor(startVal);
+
+    const tick = (now: number) => {
+      if (cancelled) return;
+
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / spanMs);
+      // Smooth ease-out toward targetVal
+      const eased = 1 - Math.pow(1 - t, 2);
+      const nextVal = startVal + (targetVal - startVal) * eased;
+
+      // Cap rate so individual % steps remain readable
+      const maxAllowed = lastShown + Math.max(1, (now - lastCommit) / 45);
+      const capped = Math.min(nextVal, maxAllowed, targetVal);
+
+      progressRef.current = capped;
+      const rounded = Math.floor(capped);
+
+      if (rounded !== lastShown || (t >= 1 && targetVal === 100)) {
+        lastShown = t >= 1 && targetVal === 100 ? 100 : rounded;
+        lastCommit = now;
+        setProgress(lastShown);
+      }
+
+      if (t < 1 || (!isLoading && progressRef.current < 99.5)) {
+        rafId = requestAnimationFrame(tick);
+      } else if (!isLoading && !finishedRef.current) {
+        finishedRef.current = true;
+        progressRef.current = 100;
+        setProgress(100);
+        hideTimer = window.setTimeout(() => {
+          if (!cancelled) setShow(false);
+        }, 500);
+      }
+    };
+
+    if (isLoading) {
+      finishedRef.current = false;
+      setShow(true);
     }
-    setShow(true);
-    const interval = window.setInterval(() => {
-      setProgress((current) => {
-        if (current >= 92) return current;
-        return Math.min(92, Number((current + 2.4 + (100 - current) * 0.01).toFixed(1)));
-      });
-    }, 400);
-    return () => window.clearInterval(interval);
-  }, [isLoading, mounted]);
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+    };
+  }, [isLoading, mounted, progressDurationMs]);
+
+  // Typing mode letter-by-letter across HERO_ROLES
+  useEffect(() => {
+    if (!mounted || !show) return;
+
+    const list = roles.length > 0 ? roles : HERO_ROLES;
+    const currentRole = list[roleIndex % list.length];
+
+    let cancelled = false;
+    let timerId: number | undefined;
+    let charIdx = 0;
+
+    setTypedRole('');
+
+    const typeNextChar = () => {
+      if (cancelled) return;
+      charIdx += 1;
+      setTypedRole(currentRole.slice(0, charIdx));
+
+      if (charIdx < currentRole.length) {
+        timerId = window.setTimeout(typeNextChar, 70);
+      } else {
+        timerId = window.setTimeout(() => {
+          if (!cancelled) {
+            setRoleIndex((prev) => (prev + 1) % list.length);
+          }
+        }, 1200);
+      }
+    };
+
+    timerId = window.setTimeout(typeNextChar, 120);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [mounted, show, roleIndex, roles]);
 
   useEffect(() => {
     if (!isLoading) return;
@@ -488,20 +579,14 @@ export default function LoadingScreen({
       () => setMessageIndex((i) => (i + 1) % LOADING_MESSAGES.length),
       2200,
     );
-    const roleTimer = window.setInterval(
-      () => setRoleIndex((i) => (i + 1) % Math.max(roles.length, 1)),
-      1800,
-    );
     return () => {
       window.clearInterval(statusTimer);
       window.clearInterval(msgTimer);
-      window.clearInterval(roleTimer);
     };
-  }, [isLoading, roles.length]);
+  }, [isLoading]);
 
   if (!mounted) return null;
 
-  const activeRole = roles[roleIndex % roles.length] ?? 'Web Development';
   const activeStatus = STATUS_WORDS[statusIndex % STATUS_WORDS.length];
   const activeMessage = LOADING_MESSAGES[messageIndex % LOADING_MESSAGES.length];
   const avatarRingColor = ACCENT_COLORS[roleIndex % ACCENT_COLORS.length];
@@ -650,21 +735,18 @@ export default function LoadingScreen({
                 </motion.div>
               )}
 
-              <div className="mt-4 text-base sm:text-lg text-gray-200 font-medium">
+              <div className="mt-4 min-h-[1.75rem] text-base sm:text-lg text-gray-200 font-medium">
                 <span>I am into </span>
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={activeRole}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.3 }}
-                    className="inline-block font-semibold"
-                    style={{ color: STATUS_COLORS.dark }}
-                  >
-                    {activeRole}
-                  </motion.span>
-                </AnimatePresence>
+                <span
+                  className="inline-flex items-center font-semibold"
+                  style={{ color: STATUS_COLORS.dark }}
+                >
+                  {typedRole}
+                  <span
+                    className="ml-0.5 inline-block h-[1.1em] w-[2px] animate-pulse bg-current"
+                    aria-hidden="true"
+                  />
+                </span>
               </div>
 
               <p
@@ -677,12 +759,12 @@ export default function LoadingScreen({
               <p className="mt-1 text-xs sm:text-sm text-gray-300">{activeMessage}</p>
 
               <div className="mt-5 w-full max-w-xs">
-                <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-mono font-semibold text-gray-200">
+                <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-mono font-semibold text-gray-200 tabular-nums">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                   </span>
-                  <span>{Math.round(progress)}%</span>
+                  <span>{progress}%</span>
                 </div>
                 <div
                   className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
@@ -690,11 +772,11 @@ export default function LoadingScreen({
                   aria-label="Loading progress"
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-valuenow={Math.round(progress)}
+                  aria-valuenow={progress}
                 >
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400"
-                    style={{ width: `${progress}%`, transition: 'width 400ms ease-out' }}
+                    style={{ width: `${progress}%` }}
                   />
                 </div>
               </div>
