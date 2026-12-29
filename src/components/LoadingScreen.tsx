@@ -167,7 +167,7 @@ function ParticleBg({
     heightRef.current = Math.max(1, rect.height);
     dprRef.current = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(widthRef.current * dprRef.current);
-    canvas.height = Math.round(heightRef.current * dprRef.current);
+    canvas.height = Math.round(heightRef.current * dprRef.current); 
     ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0);
     const desired = targetCount();
     const particles = particlesRef.current;
