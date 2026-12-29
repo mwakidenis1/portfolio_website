@@ -37,10 +37,10 @@ const HERO_ROLES = [
 ];
 
 const ROLE_COLORS: Record<string, string> = {
-  Designing: '#059669',         // Deep Green / Emerald
-  'UI/UX': '#DB2777',           // Deep Pink
-  'Cloud Computing': '#0284C7', // Deep Cyan / Sky
-  'Web Development': '#059669', // Deep Green / Emerald
+  Designing: '#059669',
+  'UI/UX': '#DB2777',
+  'Cloud Computing': '#0284C7',
+  'Web Development': '#059669',
 };
 
 const DEFAULT_ROLE_COLOR = '#059669';
@@ -49,6 +49,12 @@ const STATUS_COLORS = {
   light: 'hsl(217 78% 45%)',
   dark: 'hsl(180 95% 72%)',
 };
+
+const ROLE_CHAR_MS = 65;
+const MESSAGE_CHAR_MS = 42;
+const ROLE_HOLD_MS = 450;
+const MESSAGE_HOLD_MS = 900;
+const STEP_LEAD_MS = 100;
 
 interface Particle {
   x: number;
@@ -114,6 +120,7 @@ interface SequenceStep {
   kind: 'role' | 'message';
   roleIndex: number;
   text: string;
+  durationMs: number;
 }
 
 const DEFAULT_OPTIONS: ParticleBgOptions = {
@@ -139,6 +146,13 @@ function getStatusIndexForProgress(progress: number): number {
   if (progress >= 65) return 2;
   if (progress >= 30) return 1;
   return 0;
+}
+
+function estimateStepDurationMs(kind: 'role' | 'message', text: string): number {
+  const charCount = Array.from(text).length;
+  const pace = kind === 'role' ? ROLE_CHAR_MS : MESSAGE_CHAR_MS;
+  const hold = kind === 'role' ? ROLE_HOLD_MS : MESSAGE_HOLD_MS;
+  return STEP_LEAD_MS + charCount * pace + hold;
 }
 
 function ParticleBg({
@@ -450,15 +464,38 @@ export default function LoadingScreen({
     const list: SequenceStep[] = [];
     for (let i = 0; i < count; i++) {
       const rIdx = Math.min(i, activeRoles.length - 1);
-      list.push({ kind: 'role', roleIndex: rIdx, text: activeRoles[rIdx] ?? 'Web Development' });
+      const roleText = activeRoles[rIdx] ?? 'Web Development';
+      const msgText = LOADING_MESSAGES[i % LOADING_MESSAGES.length] ?? '';
+      list.push({
+        kind: 'role',
+        roleIndex: rIdx,
+        text: roleText,
+        durationMs: estimateStepDurationMs('role', roleText),
+      });
       list.push({
         kind: 'message',
         roleIndex: rIdx,
-        text: LOADING_MESSAGES[i % LOADING_MESSAGES.length] ?? '',
+        text: msgText,
+        durationMs: estimateStepDurationMs('message', msgText),
       });
     }
     return list;
   }, [activeRoles]);
+
+  const cumulativeStepBounds = useMemo(() => {
+    const totalMs = steps.reduce((sum, s) => sum + s.durationMs, 0);
+    const effectiveTotalMs = Math.max(progressDurationMs, totalMs);
+    const scale = totalMs > 0 ? effectiveTotalMs / totalMs : 1;
+
+    let elapsed = 0;
+    const bounds = steps.map((s) => {
+      const startMs = elapsed;
+      elapsed += s.durationMs * scale;
+      return { startMs, endMs: elapsed };
+    });
+
+    return { totalMs: effectiveTotalMs, bounds };
+  }, [steps, progressDurationMs]);
 
   const particleOptions = useMemo<ParticleBgOptions>(() => DEFAULT_OPTIONS, []);
 
@@ -519,7 +556,15 @@ export default function LoadingScreen({
   }, [allowSkipOnRepeat, isRepeatVisit]);
 
   useEffect(() => {
-    if (!isLoading) {
+    if (isLoading) {
+      finishedRef.current = false;
+      setDataReady(false);
+      setTypingComplete(false);
+      setStepIndex(0);
+      setTypedRole('');
+      setTypedMessage('');
+      setShow(true);
+    } else {
       setDataReady(true);
     }
   }, [isLoading]);
@@ -535,7 +580,7 @@ export default function LoadingScreen({
     }
   }, [storageKey]);
 
-  // Monotonic alternating typewriter: never skips a role or message
+  // Monotonic alternating typewriter: completes every role and message before finishing
   useEffect(() => {
     if (!mounted || !show || typingComplete) return;
 
@@ -568,11 +613,14 @@ export default function LoadingScreen({
       }
 
       if (charIdx < chars.length) {
-        timerId = window.setTimeout(typeNextChar, current.kind === 'role' ? 65 : 42);
+        timerId = window.setTimeout(
+          typeNextChar,
+          current.kind === 'role' ? ROLE_CHAR_MS : MESSAGE_CHAR_MS,
+        );
         return;
       }
 
-      const holdMs = current.kind === 'role' ? 450 : 900;
+      const holdMs = current.kind === 'role' ? ROLE_HOLD_MS : MESSAGE_HOLD_MS;
       timerId = window.setTimeout(() => {
         if (cancelled) return;
         if (stepIndex + 1 < steps.length) {
@@ -583,7 +631,7 @@ export default function LoadingScreen({
       }, holdMs);
     };
 
-    timerId = window.setTimeout(typeNextChar, 100);
+    timerId = window.setTimeout(typeNextChar, STEP_LEAD_MS);
 
     return () => {
       cancelled = true;
@@ -591,9 +639,9 @@ export default function LoadingScreen({
     };
   }, [mounted, show, typingComplete, stepIndex, steps]);
 
-  // Progress bar tracks typing completion + dataReady so it never exits early
+  // Continuous progress timeline anchored to computed step bounds; exits only when ready + typed
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !show) return;
 
     let rafId = 0;
     let hideTimer: number | undefined;
@@ -601,12 +649,15 @@ export default function LoadingScreen({
 
     const canFinish = dataReady && typingComplete;
     const totalSteps = Math.max(1, steps.length);
-    const typingCap = Math.min(94, Math.round(((stepIndex + 1) / totalSteps) * 94));
-    const targetVal = canFinish ? 100 : Math.max(progressRef.current, typingCap);
+    const bound = cumulativeStepBounds.bounds[Math.min(stepIndex, totalSteps - 1)];
+    const stepTargetRatio = bound
+      ? bound.endMs / Math.max(1, cumulativeStepBounds.totalMs)
+      : (stepIndex + 1) / totalSteps;
 
-    const startTime = performance.now();
+    const targetVal = canFinish ? 100 : Math.min(94, Math.round(stepTargetRatio * 94));
     const startVal = progressRef.current;
-    const spanMs = canFinish ? 800 : Math.max(600, progressDurationMs / totalSteps);
+    const startTime = performance.now();
+    const spanMs = canFinish ? 700 : 900;
 
     const tick = (now: number) => {
       if (cancelled) return;
@@ -636,7 +687,7 @@ export default function LoadingScreen({
       window.cancelAnimationFrame(rafId);
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
-  }, [mounted, dataReady, typingComplete, stepIndex, steps.length, progressDurationMs]);
+  }, [mounted, show, dataReady, typingComplete, stepIndex, steps.length, cumulativeStepBounds]);
 
   useEffect(() => {
     const nextIndex = getStatusIndexForProgress(progress);
