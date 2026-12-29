@@ -50,11 +50,11 @@ const STATUS_COLORS = {
   dark: 'hsl(180 95% 72%)',
 };
 
-const ROLE_CHAR_MS = 95;
-const MESSAGE_CHAR_MS = 65;
-const ROLE_HOLD_MS = 900;
-const MESSAGE_HOLD_MS = 1600;
-const STEP_LEAD_MS = 220;
+const ROLE_CHAR_MS = 90;
+const MESSAGE_CHAR_MS = 60;
+const ROLE_HOLD_MS = 750;
+const MESSAGE_HOLD_MS = 1200;
+const STEP_LEAD_MS = 180;
 
 interface Particle {
   x: number;
@@ -113,6 +113,7 @@ interface LoadingScreenProps {
   roleColors?: Record<string, string>;
   storageKey?: string;
   progressDurationMs?: number;
+  timeoutMs?: number;
 }
 
 interface SequenceStep {
@@ -433,7 +434,8 @@ export default function LoadingScreen({
   roles = HERO_ROLES,
   roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
-  progressDurationMs = 24000,
+  progressDurationMs = 12000,
+  timeoutMs,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
@@ -451,6 +453,10 @@ export default function LoadingScreen({
   const dataReadyRef = useRef(!isLoading);
   const typingCompleteRef = useRef(false);
   const stepIndexRef = useRef(0);
+
+  const effectiveTimeoutMs = Math.max(2500, timeoutMs ?? progressDurationMs);
+  const timeoutRef = useRef(effectiveTimeoutMs);
+  timeoutRef.current = effectiveTimeoutMs;
 
   const rolesKey = roles.join('|');
   const activeRoles = useMemo(
@@ -481,24 +487,6 @@ export default function LoadingScreen({
     }
     return list;
   }, [activeRoles]);
-
-  const cumulativeStepBounds = useMemo(() => {
-    const totalMs = steps.reduce((sum, s) => sum + s.durationMs, 0);
-    const effectiveTotalMs = Math.max(progressDurationMs, totalMs);
-    const scale = totalMs > 0 ? effectiveTotalMs / totalMs : 1;
-
-    let elapsed = 0;
-    const bounds = steps.map((s) => {
-      const startMs = elapsed;
-      elapsed += s.durationMs * scale;
-      return { startMs, endMs: elapsed };
-    });
-
-    return { totalMs: effectiveTotalMs, bounds };
-  }, [steps, progressDurationMs]);
-
-  const boundsRef = useRef(cumulativeStepBounds);
-  boundsRef.current = cumulativeStepBounds;
 
   const stepsLenRef = useRef(steps.length);
   stepsLenRef.current = steps.length;
@@ -594,7 +582,7 @@ export default function LoadingScreen({
     }
   }, [storageKey]);
 
-  // Monotonic alternating typewriter: completes every role and message before finishing
+  // Monotonic alternating typewriter: completes every role and message
   useEffect(() => {
     if (!mounted || !show || typingComplete) return;
 
@@ -653,63 +641,50 @@ export default function LoadingScreen({
     };
   }, [mounted, show, typingComplete, stepIndex, steps]);
 
-  // Single continuous progress loop: climbs smoothly across all steps, sweeps to 100% only when ready + typed
+  // Fast-loading progress synced to timeoutMs; reaches 100% as the screen times out
   useEffect(() => {
     if (!mounted || !show) return;
 
     let rafId = 0;
     let hideTimer: number | undefined;
     let cancelled = false;
-    const loopStart = performance.now();
-    let lastNow = loopStart;
+    const startNow = performance.now();
 
     const tick = (now: number) => {
       if (cancelled) return;
-      const dtMs = Math.min(100, Math.max(0, now - lastNow));
-      lastNow = now;
 
-      const canFinish = dataReadyRef.current && typingCompleteRef.current;
-      const { totalMs, bounds } = boundsRef.current;
+      const elapsed = now - startNow;
+      const budget = timeoutRef.current;
+      const rawRatio = Math.min(1, elapsed / budget);
+      // Ease-out curve so it moves briskly through 35% -> 90% ("Almost there") -> 100%
+      const easedRatio = 1 - Math.pow(1 - rawRatio, 1.55);
+
       const totalSteps = Math.max(1, stepsLenRef.current);
-      const idx = Math.min(stepIndexRef.current, totalSteps - 1);
-      const bound = bounds[idx];
+      const stepRatio = Math.min(1, (stepIndexRef.current + 1) / totalSteps);
+      const canFinish = dataReadyRef.current && (typingCompleteRef.current || rawRatio >= 1);
 
-      const stepRatio = bound
-        ? bound.endMs / Math.max(1, totalMs)
-        : (idx + 1) / totalSteps;
-      const timeRatio = Math.min(1, (now - loopStart) / Math.max(4000, totalMs));
+      const targetVal = canFinish
+        ? Math.max(easedRatio * 100, rawRatio >= 1 ? 100 : progressRef.current)
+        : Math.min(99, Math.max(easedRatio * 99, stepRatio * 92));
 
-      const current = progressRef.current;
+      const nextVal = Math.max(progressRef.current, targetVal);
+      progressRef.current = Math.min(100, nextVal);
 
-      if (canFinish) {
-        const remaining = 100 - current;
-        const next = Math.min(100, current + Math.max(remaining * 0.14, (dtMs / 600) * 100));
-        progressRef.current = next;
-        const display = next >= 99.4 ? 100 : Math.floor(next);
-        setProgress(display);
+      const displayVal =
+        canFinish && rawRatio >= 1
+          ? 100
+          : Math.min(100, Math.floor(progressRef.current));
 
-        if (next >= 99.4 && !finishedRef.current) {
-          finishedRef.current = true;
-          progressRef.current = 100;
-          setProgress(100);
-          hideTimer = window.setTimeout(() => {
-            if (!cancelled) setShow(false);
-          }, 600);
-          return;
-        }
-      } else {
-        const targetCeiling = Math.min(
-          99,
-          Math.max(15, Math.round(Math.max(stepRatio, timeRatio) * 99)),
-        );
-        if (current < targetCeiling) {
-          const span = Math.max(6000, totalMs);
-          const stepRate = ((targetCeiling - current) / 1400) * dtMs;
-          const baseRate = (99 / span) * dtMs * 1.6;
-          const next = Math.min(targetCeiling, current + Math.max(stepRate, baseRate));
-          progressRef.current = next;
-          setProgress(Math.floor(next));
-        }
+      setProgress(displayVal);
+
+      if (canFinish && rawRatio >= 1 && !finishedRef.current) {
+        finishedRef.current = true;
+        progressRef.current = 100;
+        setProgress(100);
+        hideTimer = window.setTimeout(() => {
+          if (!cancelled) setShow(false);
+        }, 450);
+        return;
       }
 
       rafId = window.requestAnimationFrame(tick);
