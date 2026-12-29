@@ -113,7 +113,6 @@ interface LoadingScreenProps {
   roleColors?: Record<string, string>;
   storageKey?: string;
   progressDurationMs?: number;
-  allowSkipOnRepeat?: boolean;
 }
 
 interface SequenceStep {
@@ -435,11 +434,9 @@ export default function LoadingScreen({
   roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
   progressDurationMs = 24000,
-  allowSkipOnRepeat = true,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
   const [show, setShow] = useState(true);
-  const [isRepeatVisit, setIsRepeatVisit] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
@@ -451,6 +448,9 @@ export default function LoadingScreen({
 
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
+  const dataReadyRef = useRef(!isLoading);
+  const typingCompleteRef = useRef(false);
+  const stepIndexRef = useRef(0);
 
   const rolesKey = roles.join('|');
   const activeRoles = useMemo(
@@ -496,6 +496,12 @@ export default function LoadingScreen({
 
     return { totalMs: effectiveTotalMs, bounds };
   }, [steps, progressDurationMs]);
+
+  const boundsRef = useRef(cumulativeStepBounds);
+  boundsRef.current = cumulativeStepBounds;
+
+  const stepsLenRef = useRef(steps.length);
+  stepsLenRef.current = steps.length;
 
   const particleOptions = useMemo<ParticleBgOptions>(() => DEFAULT_OPTIONS, []);
 
@@ -546,18 +552,27 @@ export default function LoadingScreen({
     });
   }, []);
 
-  const handleSkip = useCallback(() => {
-    if (!allowSkipOnRepeat || !isRepeatVisit) return;
-    finishedRef.current = true;
-    progressRef.current = 100;
-    setTypingComplete(true);
-    setProgress(100);
-    setShow(false);
-  }, [allowSkipOnRepeat, isRepeatVisit]);
+  useEffect(() => {
+    dataReadyRef.current = dataReady;
+  }, [dataReady]);
+
+  useEffect(() => {
+    typingCompleteRef.current = typingComplete;
+  }, [typingComplete]);
+
+  useEffect(() => {
+    stepIndexRef.current = stepIndex;
+  }, [stepIndex]);
 
   useEffect(() => {
     if (isLoading) {
       finishedRef.current = false;
+      progressRef.current = 0;
+      dataReadyRef.current = false;
+      typingCompleteRef.current = false;
+      stepIndexRef.current = 0;
+      setProgress(0);
+      setStatusIndex(0);
       setDataReady(false);
       setTypingComplete(false);
       setStepIndex(0);
@@ -565,6 +580,7 @@ export default function LoadingScreen({
       setTypedMessage('');
       setShow(true);
     } else {
+      dataReadyRef.current = true;
       setDataReady(true);
     }
   }, [isLoading]);
@@ -572,8 +588,6 @@ export default function LoadingScreen({
   useEffect(() => {
     setMounted(true);
     try {
-      const seenBefore = window.localStorage.getItem(storageKey) === '1';
-      setIsRepeatVisit(seenBefore);
       window.localStorage.setItem(storageKey, '1');
     } catch {
       // Ignore storage errors
@@ -639,45 +653,56 @@ export default function LoadingScreen({
     };
   }, [mounted, show, typingComplete, stepIndex, steps]);
 
-  // Continuous progress timeline anchored to computed step bounds; counts strictly to 100%
+  // Single continuous progress loop; only finishes when both dataReady and typingComplete
   useEffect(() => {
     if (!mounted || !show) return;
 
     let rafId = 0;
     let hideTimer: number | undefined;
     let cancelled = false;
-
-    const canFinish = dataReady && typingComplete;
-    const totalSteps = Math.max(1, steps.length);
-    const bound = cumulativeStepBounds.bounds[Math.min(stepIndex, totalSteps - 1)];
-    const stepTargetRatio = bound
-      ? bound.endMs / Math.max(1, cumulativeStepBounds.totalMs)
-      : (stepIndex + 1) / totalSteps;
-
-    const targetVal = canFinish ? 100 : Math.min(99, Math.round(stepTargetRatio * 99));
-    const startVal = progressRef.current;
-    const startTime = performance.now();
-    const spanMs = canFinish ? 900 : 1000;
+    let lastNow = performance.now();
 
     const tick = (now: number) => {
       if (cancelled) return;
-      const t = Math.min(1, (now - startTime) / spanMs);
-      const eased = 1 - Math.pow(1 - t, 2);
-      const nextVal = startVal + (targetVal - startVal) * eased;
+      const dtMs = Math.min(100, Math.max(0, now - lastNow));
+      lastNow = now;
 
-      progressRef.current = nextVal;
-      setProgress(t >= 1 && canFinish ? 100 : Math.min(100, Math.floor(nextVal)));
+      const canFinish = dataReadyRef.current && typingCompleteRef.current;
+      const { totalMs, bounds } = boundsRef.current;
+      const totalSteps = Math.max(1, stepsLenRef.current);
+      const idx = Math.min(stepIndexRef.current, totalSteps - 1);
+      const bound = bounds[idx];
+      const stepTargetRatio = bound
+        ? bound.endMs / Math.max(1, totalMs)
+        : (idx + 1) / totalSteps;
 
-      if (t < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      } else if (canFinish && !finishedRef.current) {
-        finishedRef.current = true;
-        progressRef.current = 100;
-        setProgress(100);
-        hideTimer = window.setTimeout(() => {
-          if (!cancelled) setShow(false);
-        }, 550);
+      const ceiling = canFinish ? 100 : Math.min(99, Math.max(12, Math.round(stepTargetRatio * 99)));
+      const current = progressRef.current;
+
+      if (canFinish) {
+        const next = Math.min(100, current + (dtMs / 750) * (100 - current + 8));
+        progressRef.current = next;
+        const rounded = next >= 99.6 ? 100 : Math.floor(next);
+        setProgress((prev) => (rounded > prev ? rounded : prev));
+
+        if (next >= 99.6 && !finishedRef.current) {
+          finishedRef.current = true;
+          progressRef.current = 100;
+          setProgress(100);
+          hideTimer = window.setTimeout(() => {
+            if (!cancelled) setShow(false);
+          }, 550);
+          return;
+        }
+      } else if (current < ceiling) {
+        const ratePerMs = 99 / Math.max(4000, totalMs);
+        const next = Math.min(ceiling, current + dtMs * ratePerMs * 1.35);
+        progressRef.current = next;
+        const rounded = Math.floor(next);
+        setProgress((prev) => (rounded > prev ? rounded : prev));
       }
+
+      rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
@@ -687,7 +712,7 @@ export default function LoadingScreen({
       window.cancelAnimationFrame(rafId);
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
-  }, [mounted, show, dataReady, typingComplete, stepIndex, steps.length, cumulativeStepBounds]);
+  }, [mounted, show]);
 
   useEffect(() => {
     const nextIndex = getStatusIndexForProgress(progress);
@@ -912,16 +937,6 @@ export default function LoadingScreen({
                   />
                 </div>
               </div>
-
-              {allowSkipOnRepeat && isRepeatVisit && (
-                <button
-                  type="button"
-                  onClick={handleSkip}
-                  className="mt-5 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-gray-300 transition hover:bg-white/10 hover:text-white"
-                >
-                  Skip intro
-                </button>
-              )}
             </div>
           </div>
         </motion.div>
