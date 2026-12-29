@@ -50,11 +50,11 @@ const STATUS_COLORS = {
   dark: 'hsl(180 95% 72%)',
 };
 
-const ROLE_CHAR_MS = 65;
-const MESSAGE_CHAR_MS = 42;
-const ROLE_HOLD_MS = 450;
-const MESSAGE_HOLD_MS = 900;
-const STEP_LEAD_MS = 100;
+const ROLE_CHAR_MS = 95;
+const MESSAGE_CHAR_MS = 65;
+const ROLE_HOLD_MS = 900;
+const MESSAGE_HOLD_MS = 1600;
+const STEP_LEAD_MS = 220;
 
 interface Particle {
   x: number;
@@ -434,7 +434,7 @@ export default function LoadingScreen({
   roles = HERO_ROLES,
   roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
-  progressDurationMs = 15000,
+  progressDurationMs = 24000,
   allowSkipOnRepeat = true,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
@@ -639,7 +639,7 @@ export default function LoadingScreen({
     };
   }, [mounted, show, typingComplete, stepIndex, steps]);
 
-  // Continuous progress timeline anchored to computed step bounds; exits only when ready + typed
+  // Continuous progress timeline anchored to computed step bounds; counts strictly to 100%
   useEffect(() => {
     if (!mounted || !show) return;
 
@@ -654,10 +654,10 @@ export default function LoadingScreen({
       ? bound.endMs / Math.max(1, cumulativeStepBounds.totalMs)
       : (stepIndex + 1) / totalSteps;
 
-    const targetVal = canFinish ? 100 : Math.min(94, Math.round(stepTargetRatio * 94));
+    const targetVal = canFinish ? 100 : Math.min(99, Math.round(stepTargetRatio * 99));
     const startVal = progressRef.current;
     const startTime = performance.now();
-    const spanMs = canFinish ? 700 : 900;
+    const spanMs = canFinish ? 900 : 1000;
 
     const tick = (now: number) => {
       if (cancelled) return;
@@ -666,7 +666,7 @@ export default function LoadingScreen({
       const nextVal = startVal + (targetVal - startVal) * eased;
 
       progressRef.current = nextVal;
-      setProgress(t >= 1 && canFinish ? 100 : Math.floor(nextVal));
+      setProgress(t >= 1 && canFinish ? 100 : Math.min(100, Math.floor(nextVal)));
 
       if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
@@ -676,7 +676,7 @@ export default function LoadingScreen({
         setProgress(100);
         hideTimer = window.setTimeout(() => {
           if (!cancelled) setShow(false);
-        }, 500);
+        }, 550);
       }
     };
 
@@ -701,6 +701,7 @@ export default function LoadingScreen({
   const activeRoleColor = roleColors[activeRole] ?? ROLE_COLORS[activeRole] ?? DEFAULT_ROLE_COLOR;
   const activeStatus: StatusWord = STATUS_WORDS[statusIndex] ?? 'Loading';
   const avatarRingColor = activeRoleColor;
+  const isFinalStretch = progress >= 90 && progress < 100;
 
   return (
     <AnimatePresence mode="wait">
@@ -830,9 +831,10 @@ export default function LoadingScreen({
 
               {avatarUrl && (
                 <motion.div
-                  className="mt-4 h-24 w-24 rounded-full p-0.5"
+                  className="mt-4 h-24 w-24 rounded-full p-0.5 transition-all duration-300"
                   style={{
                     background: `linear-gradient(135deg, ${STATUS_COLORS.dark}, ${avatarRingColor})`,
+                    boxShadow: `0 0 24px ${avatarRingColor}55`,
                   }}
                   initial={{ opacity: 0, scale: 0.85 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -890,6 +892,11 @@ export default function LoadingScreen({
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                   </span>
                   <span>{progress}%</span>
+                  {isFinalStretch && (
+                    <span className="text-xs font-sans font-medium text-emerald-200/80">
+                      Almost there
+                    </span>
+                  )}
                 </div>
                 <div
                   className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/70 ring-1 ring-emerald-500/20"
