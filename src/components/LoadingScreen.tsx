@@ -50,11 +50,11 @@ const STATUS_COLORS = {
   dark: 'hsl(180 95% 72%)',
 };
 
-const ROLE_CHAR_MS = 65;
-const MESSAGE_CHAR_MS = 42;
-const ROLE_HOLD_MS = 450;
-const MESSAGE_HOLD_MS = 900;
-const STEP_LEAD_MS = 100;
+const ROLE_CHAR_MS = 95;
+const MESSAGE_CHAR_MS = 65;
+const ROLE_HOLD_MS = 900;
+const MESSAGE_HOLD_MS = 1600;
+const STEP_LEAD_MS = 220;
 
 interface Particle {
   x: number;
@@ -434,7 +434,7 @@ export default function LoadingScreen({
   roles = HERO_ROLES,
   roleColors = ROLE_COLORS,
   storageKey = 'portfolio_loaded',
-  progressDurationMs = 15000,
+  progressDurationMs = 24000,
   allowSkipOnRepeat = true,
 }: LoadingScreenProps) {
   const [mounted, setMounted] = useState(false);
