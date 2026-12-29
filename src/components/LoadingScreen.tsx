@@ -24,7 +24,7 @@ type StatusWord = (typeof STATUS_WORDS)[number];
 
 const LOADING_MESSAGES = [
   'Glad you stopped by... 👋',
-  'Unpacking builds & stack... 🛠️',
+  'Ready ✨',
   'Locking in the layout... 📐',
   'Almost there... ✨',
 ];
