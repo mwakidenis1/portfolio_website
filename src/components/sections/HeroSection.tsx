@@ -50,10 +50,10 @@ const HeroSection = () => {
 
             <ScrollReveal delay={600} direction="left">
               <p className="text-sm sm:text-base md:text-xl text-muted-foreground">
-                Driven by quality and performance mindset, I craft elegant
-                products that users love ❤️ and businesses value 💻. I'm
-                primarily focusing on design, scalable architecture,
-                algorithmic efficiency, and resilient deployment.
+                Most of my time goes into software & web development 🌐, UI/UX 🎨,
+                cloud computing ☁️, and resilient deployments ✅. If something feels
+                sluggish 🐢 or unnecessarily complicated 🤯, I&apos;m usually the one 
+                trying to make it cleaner 🧼 and faster 🚀⚡.
               </p>
             </ScrollReveal>
 
