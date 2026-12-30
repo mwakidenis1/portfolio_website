@@ -53,7 +53,7 @@ const HeroSection = () => {
                 Most of my time goes into software & web development 🌐, UI/UX 🎨,
                 cloud computing ☁️, and resilient deployments ✅. If something feels
                 sluggish 🐢 or unnecessarily complicated 🤯, I&apos;m usually the one 
-                trying to make it cleaner 🧼 and faster 🚀⚡.
+                trying to make it cleaner 🧼 and faster 🔥🔥.
               </p>
             </ScrollReveal>
 
